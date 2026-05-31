@@ -47,6 +47,8 @@ from pamae_rag.selection.basin_preserving import (
     select_basin_preserving_medoids,
 )
 from pamae_rag.semantic.semantic_weighted_tree import semantic_weighted_support_tree_indices
+from pamae_rag.semantic.b2_feature_flag import is_b2_renderer, validate_b2_cache
+from pamae_rag.semantic.compatible_embedding_cache import cache_from_env
 
 
 def candidate_indices(nodes, anchor_node_types: Iterable[str]) -> list[int]:
@@ -132,6 +134,8 @@ def _identity_refinement(
 
 
 def _actual_renderer(cfg: AppConfig) -> str:
+    if cfg.pamae.renderer == "current_renderer":
+        return "cell_top_rho"
     if cfg.pamae.retrieval_variant == "sample_full_validation_refine_cell_renderer":
         return "cell_top_rho"
     if cfg.pamae.retrieval_variant == "top_rho":
@@ -703,6 +707,9 @@ def _run_for_k(example: QueryExample, cfg: AppConfig, k: int, seed: int, runtime
             renderer_order_indices = list(context_indices)
             basin_render_diagnostics = dict(semantic_tree.diagnostics)
         else:
+            b2_embedding_diagnostics = {}
+            if is_b2_renderer(renderer):
+                b2_embedding_diagnostics = validate_b2_cache(cfg, cache_from_env()).to_json()
             semantic_carrier = render_semantic_carrier_indices(
                 example=example,
                 selected_medoids=anchors,
@@ -716,7 +723,7 @@ def _run_for_k(example: QueryExample, cfg: AppConfig, k: int, seed: int, runtime
             )
             context_indices = semantic_carrier.indices
             renderer_order_indices = list(context_indices)
-            basin_render_diagnostics = dict(semantic_carrier.diagnostics)
+            basin_render_diagnostics = {**b2_embedding_diagnostics, **semantic_carrier.diagnostics}
     else:
         context_indices = render_context_indices(
             nodes,
@@ -907,8 +914,10 @@ def run_query_pamae(
     example: QueryExample,
     cfg: AppConfig,
     seed_offset: int = 0,
-    runtime_mode: str = "diagnostic",
+    runtime_mode: str | None = None,
 ) -> RetrievalResult:
+    if runtime_mode is None:
+        runtime_mode = cfg.pamae.semantic_runtime_mode if is_b2_renderer(_actual_renderer(cfg)) else "diagnostic"
     if cfg.pamae.retrieval_variant == "adaptive_k":
         best: RetrievalResult | None = None
         best_score = float("inf")
