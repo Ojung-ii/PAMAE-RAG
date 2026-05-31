@@ -64,7 +64,14 @@ class GraphConfig:
 @dataclass(frozen=True)
 class PamaeConfig:
     retrieval_variant: str = "sample_full_validation_refine"
+    renderer_mode: str | None = None
     renderer: str = "old"
+    semantic_candidate_pool: str = "none"
+    semantic_ordering: str = "none"
+    semantic_embedding_model: str | None = None
+    semantic_embedding_dim: int | None = None
+    semantic_distance: str = "angular"
+    semantic_runtime_mode: str = "diagnostic"
     relevance_mode: str = "current"
     relevance_weights: dict[str, float] = field(default_factory=dict)
     distance_mode: str = "semantic"
@@ -122,6 +129,13 @@ def _make(cls, values: dict[str, Any]):
         values["anchor_node_types"] = tuple(values["anchor_node_types"])
     if cls is PamaeConfig:
         values = dict(values)
+        if "renderer_mode" in values:
+            renderer_mode = str(values["renderer_mode"])
+            if "renderer" in values and str(values["renderer"]) != renderer_mode:
+                raise ValueError("pamae.renderer and pamae.renderer_mode must match when both are set")
+            values["renderer"] = renderer_mode
+        elif "renderer" in values:
+            values["renderer_mode"] = str(values["renderer"])
         if "distance_weights" in values and isinstance(values["distance_weights"], dict):
             values["distance_weights"] = _make(DistanceWeightsConfig, values["distance_weights"])
         if "graph" in values and isinstance(values["graph"], dict):
@@ -171,6 +185,11 @@ def validate_config(cfg: AppConfig) -> None:
         "metric_path_carrier",
         "metric_path_carrier_medoids_first",
         "metric_path_carrier_no_medoids",
+        "current_renderer",
+        "tree_shell1_graph_order",
+        "tree_shell1_semantic_query_order",
+        "tree_shell1_semantic_tree_order",
+        "semantic_weighted_tree_diagnostic",
     }
     relevance_modes = {
         "current",
@@ -183,6 +202,33 @@ def validate_config(cfg: AppConfig) -> None:
         raise ValueError(f"pamae.retrieval_variant must be one of {sorted(retrieval_variants)}")
     if cfg.pamae.renderer not in renderers:
         raise ValueError(f"pamae.renderer must be one of {sorted(renderers)}")
+    if cfg.pamae.renderer_mode is not None and cfg.pamae.renderer_mode != cfg.pamae.renderer:
+        raise ValueError("pamae.renderer_mode must match pamae.renderer")
+    if cfg.pamae.semantic_runtime_mode not in {"diagnostic", "production"}:
+        raise ValueError("pamae.semantic_runtime_mode must be one of ['diagnostic', 'production']")
+    if cfg.pamae.semantic_distance != "angular":
+        raise ValueError("pamae.semantic_distance must be 'angular'")
+    if cfg.pamae.renderer == "tree_shell1_semantic_query_order":
+        if cfg.pamae.semantic_candidate_pool != "support_tree_plus_shell1":
+            raise ValueError(
+                "tree_shell1_semantic_query_order requires "
+                "pamae.semantic_candidate_pool == 'support_tree_plus_shell1'"
+            )
+        if cfg.pamae.semantic_ordering != "query_angular_lexicographic":
+            raise ValueError(
+                "tree_shell1_semantic_query_order requires "
+                "pamae.semantic_ordering == 'query_angular_lexicographic'"
+            )
+        if cfg.pamae.semantic_embedding_model != "nvidia/NV-Embed-v2":
+            raise ValueError(
+                "tree_shell1_semantic_query_order requires "
+                "pamae.semantic_embedding_model == 'nvidia/NV-Embed-v2'"
+            )
+        if cfg.pamae.semantic_embedding_dim != 4096:
+            raise ValueError("tree_shell1_semantic_query_order requires pamae.semantic_embedding_dim == 4096")
+    elif cfg.pamae.renderer in {"tree_shell1_graph_order", "tree_shell1_semantic_tree_order"}:
+        if cfg.pamae.semantic_candidate_pool not in {"support_tree_plus_shell1", "none"}:
+            raise ValueError("semantic shell renderers use semantic_candidate_pool support_tree_plus_shell1")
     if cfg.pamae.relevance_mode not in relevance_modes:
         raise ValueError(f"pamae.relevance_mode must be one of {sorted(relevance_modes)}")
     distance_modes = {"semantic", "graph_sp", "hybrid_sem_graph"}
