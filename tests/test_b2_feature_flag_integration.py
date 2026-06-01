@@ -104,6 +104,35 @@ def test_b2_invalid_feature_combinations_fail() -> None:
         )
 
 
+def test_b2_order_gap_diagnostic_renderers_require_fixed_b2_semantic_flags() -> None:
+    validate_config(
+        AppConfig(
+            pamae=PamaeConfig(
+                renderer="tree_local_shell_interleave",
+                renderer_mode="tree_local_shell_interleave",
+                semantic_candidate_pool=B2_CANDIDATE_POOL,
+                semantic_ordering=B2_ORDERING,
+                semantic_embedding_model=B2_MODEL_ID,
+                semantic_embedding_dim=B2_EMBEDDING_DIM,
+            )
+        )
+    )
+
+    with pytest.raises(ValueError, match="semantic_candidate_pool"):
+        validate_config(
+            AppConfig(
+                pamae=PamaeConfig(
+                    renderer="tree_local_shell_round_robin",
+                    renderer_mode="tree_local_shell_round_robin",
+                    semantic_candidate_pool="support_tree_plus_shell2",
+                    semantic_ordering=B2_ORDERING,
+                    semantic_embedding_model=B2_MODEL_ID,
+                    semantic_embedding_dim=B2_EMBEDDING_DIM,
+                )
+            )
+        )
+
+
 def test_b2_embedding_cache_validation_rejects_legacy_128d(tmp_path) -> None:
     cfg = load_config("configs/content_graph/2wikimultihopqa_content_graph_b2_semantic_carrier.yaml")
     cache = _cache(tmp_path, dim=128)
