@@ -1,0 +1,68 @@
+{
+  "answer_in_context": 0.46,
+  "avg_context_tokens": 371.94,
+  "candidate_pool_size": 80.7,
+  "context_f1": 0.2978932178932179,
+  "em": 0.0,
+  "embedding_missing_rate": 0.0,
+  "generation_ms": 0.2293,
+  "graph_variant": "entity_chunk_reference",
+  "num_queries": 50,
+  "oracle_leakage_count": 0,
+  "qa_f1": 0.06095939127703833,
+  "qa_prompt_hash": "31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d",
+  "qa_prompt_name": "common_qa",
+  "qa_prompt_text_exact_match": true,
+  "query_embedding_cache_hit_rate": 1.0,
+  "rendered_recall": 0.635,
+  "rendered_shell1_chunk_count": 3.34,
+  "renderer_mode": "tree_shell1_semantic_query_order",
+  "retrieval_ms": 866.864,
+  "runtime_mode": "production",
+  "runtime_profile": {
+    "mean": {
+      "candidate_embedding_lookup_count": 80.7,
+      "candidate_pool_size": 80.7,
+      "duplicate_embedding_lookup_avoided": 0.0,
+      "query_embedding_cache_hit_rate": 1.0,
+      "query_embedding_cache_miss_count": 0.0,
+      "rendered_chunk_count": 7.82,
+      "rendered_shell1_chunk_count": 3.34,
+      "shell1_chunk_count": 76.08,
+      "support_tree_chunk_count": 4.62,
+      "time_anchor_ms": 797.8158477402758,
+      "time_core_retrieval_ms": 787.1832167200046,
+      "time_diagnostics_logging_ms": 0.0,
+      "time_embedding_lookup_ms": 5.999621017836034,
+      "time_query_embedding_ms": 0.0,
+      "time_refinement_ms": 3.961427379399538,
+      "time_rendering_ms": 12.498402118799277,
+      "time_semantic_ordering_ms": 0.4522413364611566,
+      "time_shell1_construction_ms": 4.100797880673781,
+      "time_support_tree_ms": 4.100797880673781,
+      "time_total_retrieval_ms": 866.6025761002675,
+      "unique_candidate_embedding_count": 80.7
+    },
+    "num_queries": 50,
+    "top_two_contributors": [
+      {
+        "mean_ms": 797.8158477402758,
+        "name": "time_anchor_ms"
+      },
+      {
+        "mean_ms": 787.1832167200046,
+        "name": "time_core_retrieval_ms"
+      }
+    ]
+  },
+  "score_mixing_detected": false,
+  "shell1_chunk_count": 76.08,
+  "support_tree_chunk_count": 4.62,
+  "time_diagnostics_logging_ms": 0.0,
+  "time_embedding_lookup_ms": 5.999621017836034,
+  "time_query_embedding_ms": 0.0,
+  "time_semantic_ordering_ms": 0.4522413364611566,
+  "time_shell1_construction_ms": 4.100797880673781,
+  "time_total_retrieval_ms": 866.6025761002675,
+  "total_ms": 867.0933
+}
