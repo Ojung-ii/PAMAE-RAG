@@ -6,6 +6,7 @@ MAX_QUERIES=500
 OUT_ROOT=""
 INPUT=""
 MODE="diagnostic"
+GENERATE_CACHE="auto"
 PYTHON_BIN="${PYTHON_BIN:-/home/ojungii/miniconda3/envs/QMRAG/bin/python}"
 
 export PYTHONPATH="src${PYTHONPATH:+:${PYTHONPATH}}"
@@ -34,6 +35,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --mode)
       MODE="$2"
+      shift 2
+      ;;
+    --generate-cache)
+      GENERATE_CACHE="$2"
       shift 2
       ;;
     *)
@@ -84,15 +89,39 @@ if [[ ! -f "${INPUT}" ]]; then
   exit 2
 fi
 
-"${PYTHON_BIN}" scripts/generate_compatible_embedding_cache.py \
-  --config "${B2_CONFIG}" \
-  --input "${INPUT}" \
-  --output-dir "${OUT_ROOT}" \
-  --dataset "${DATASET}" \
-  --limit "${MAX_QUERIES}" \
-  --batch-size "${SEMANTIC_BATCH_SIZE:-8}" \
-  --device "${SEMANTIC_DEVICE:-auto}" \
-  --max-length "${SEMANTIC_MAX_LENGTH:-1024}"
+case "${GENERATE_CACHE}" in
+  auto)
+    if [[ ! -f "${CACHE_ROOT}/metadata.json" ]]; then
+      GENERATE_CACHE="always"
+    else
+      GENERATE_CACHE="never"
+    fi
+    ;;
+  always|never)
+    ;;
+  *)
+    echo "--generate-cache must be one of: auto, always, never" >&2
+    exit 2
+    ;;
+esac
+
+if [[ "${GENERATE_CACHE}" == "always" ]]; then
+  "${PYTHON_BIN}" scripts/generate_compatible_embedding_cache.py \
+    --config "${B2_CONFIG}" \
+    --input "${INPUT}" \
+    --output-dir "${OUT_ROOT}" \
+    --dataset "${DATASET}" \
+    --limit "${MAX_QUERIES}" \
+    --batch-size "${SEMANTIC_BATCH_SIZE:-8}" \
+    --device "${SEMANTIC_DEVICE:-auto}" \
+    --max-length "${SEMANTIC_MAX_LENGTH:-1024}"
+elif [[ ! -f "${CACHE_ROOT}/metadata.json" ]]; then
+  echo "Missing NV-Embed-v2 cache metadata: ${CACHE_ROOT}/metadata.json" >&2
+  echo "Rerun with --generate-cache always if you intend to fill the compatible cache." >&2
+  exit 2
+else
+  echo "Using existing compatible cache metadata: ${CACHE_ROOT}/metadata.json"
+fi
 
 run_variant() {
   local renderer="$1"
