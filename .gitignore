@@ -17,3 +17,20 @@ data/graphs/*
 !data/graphs/.gitkeep
 data/runs/*
 !data/runs/.gitkeep
+
+# Generated experiment artifacts and semantic caches. Keep compact Markdown
+# reports and metrics summaries in git, but leave large local traces/cache files
+# out of merge branches.
+outputs/semantic_embedding_cache/
+outputs/**/inputs/
+outputs/**/*.jsonl
+outputs/**/*.cache
+outputs/**/*.npy
+outputs/**/*.npz
+outputs/**/*.pt
+outputs/**/*.bin
+
+# Large local model/cache artifacts.
+.cache/
+huggingface/
+hf_cache/

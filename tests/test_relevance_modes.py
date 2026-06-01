@@ -2,7 +2,12 @@ import numpy as np
 
 from pamae_rag.config import load_config
 from pamae_rag.data.schema import EvidenceNode
-from pamae_rag.objective.relevance_mass import relevance_mass
+from pamae_rag.objective.relevance_mass import (
+    normalize_relevance_scores,
+    relevance_diagnostics,
+    relevance_mass,
+    relevance_scores,
+)
 
 
 class TrapDict(dict):
@@ -47,6 +52,77 @@ def test_relevance_title_aware_no_gold_leakage():
     assert title_aware[0] > title_aware[1]
 
 
+def test_entity_title_aware_no_gold_fields():
+    nodes = (
+        _node("subject", "George Rankin", "George Rankin was a representative.", 0.01),
+        _node("surname", "Rankin", "A list of people named Rankin.", 0.99),
+    )
+    metadata = TrapDict(
+        {
+            "subj": "George Rankin",
+            "obj": "blocked",
+            "o_wiki_title": "blocked",
+            "possible_answers": ["blocked"],
+            "gold_node_ids": ["subject"],
+            "is_supporting": True,
+        }
+    )
+
+    mass = relevance_mass(
+        nodes,
+        mode="entity_title_aware",
+        query="Who was George Rankin?",
+        query_metadata=metadata,
+        weights={"lexical": 0.2, "title": 0.2, "entity_title": 0.6, "semantic": 0.0},
+    )
+
+    assert mass[0] > mass[1]
+
+
+def test_hybrid_title_semantic_fallback():
+    nodes = (
+        _node("subject", "George Rankin", "George Rankin was a representative.", 0.01),
+        _node("surname", "Rankin", "A list of people named Rankin.", 0.99),
+    )
+
+    hybrid = relevance_mass(
+        nodes,
+        mode="hybrid_title_semantic",
+        query="Who was George Rankin?",
+        query_metadata={},
+    )
+    title_aware = relevance_mass(nodes, mode="title_aware", query="Who was George Rankin?")
+    diagnostics = relevance_diagnostics(
+        nodes,
+        mode="hybrid_title_semantic",
+        query="Who was George Rankin?",
+        query_metadata={},
+    )
+
+    assert np.allclose(hybrid, title_aware)
+    assert diagnostics["semantic_component_available"] is False
+    assert "George Rankin" in diagnostics["query_title_spans"]
+
+
+def test_precomputed_relevance_scores_match_mass_and_diagnostics():
+    nodes = (
+        _node("subject", "George Rankin", "George Rankin was a representative.", 0.01),
+        _node("surname", "Rankin", "A list of people named Rankin.", 0.99),
+    )
+    query = "Who was George Rankin?"
+    scores = relevance_scores(nodes, mode="title_aware", query=query)
+
+    assert np.allclose(
+        normalize_relevance_scores(scores),
+        relevance_mass(nodes, mode="title_aware", query=query),
+    )
+    assert relevance_diagnostics(nodes, mode="title_aware", query=query, scores=scores) == relevance_diagnostics(
+        nodes,
+        mode="title_aware",
+        query=query,
+    )
+
+
 def test_diagnostic_subject_title_raises_subject_node_above_current_without_gold_leakage():
     nodes = (
         _node("subject", "George Rankin", "George Rankin was a representative.", 0.01),
@@ -72,4 +148,3 @@ def test_diagnostic_subject_title_mode_not_default():
         load_config("configs/ablations/popqa_relevance_diagnostic_subject_title.yaml").pamae.relevance_mode
         == "diagnostic_subject_title"
     )
-

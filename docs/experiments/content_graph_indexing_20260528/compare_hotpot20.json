@@ -1,0 +1,120 @@
+{
+  "oracle_run": "oracle_hotpot20",
+  "oracle_f1": 0.09253647943875647,
+  "oracle_context_recall": 1.0,
+  "oracle_answer_coverage": 0.9,
+  "oracle_selected_answer_coverage": 0.35,
+  "oracle_context_complete": true,
+  "qa_settings_consistent": true,
+  "oracle_dominance_valid": true,
+  "dominance_violations": [],
+  "adoption_checks": [
+    {
+      "run": "baseline_hotpot20",
+      "reference_run": "baseline_hotpot20",
+      "adoption_gate_pass": false,
+      "blockers": [
+        "reference_run"
+      ],
+      "f1_delta_vs_reference": 0.0,
+      "oracle_gap_delta_vs_reference": 0.0,
+      "evidence_deltas_vs_reference": {
+        "answer_coverage": 0.0,
+        "selected_answer_coverage": 0.0,
+        "rendered_recall": 0.0,
+        "context_f1": 0.0
+      }
+    },
+    {
+      "run": "content_graph_hotpot20",
+      "reference_run": "baseline_hotpot20",
+      "adoption_gate_pass": false,
+      "blockers": [
+        "f1_not_improved",
+        "oracle_gap_not_reduced",
+        "selected_answer_coverage_regression",
+        "rendered_recall_regression",
+        "context_f1_regression"
+      ],
+      "f1_delta_vs_reference": -0.0047653690646874275,
+      "oracle_gap_delta_vs_reference": 0.0047653690646874275,
+      "evidence_deltas_vs_reference": {
+        "answer_coverage": 0.050000000000000044,
+        "selected_answer_coverage": -0.04999999999999999,
+        "rendered_recall": -0.04999999999999993,
+        "context_f1": -0.045674603174603146
+      }
+    }
+  ],
+  "rows": [
+    {
+      "run": "baseline_hotpot20",
+      "graph_mode": "legacy_hybrid_sem_graph",
+      "oracle": false,
+      "candidate_recall": 0.975,
+      "projected_recall": null,
+      "post_refine_recall": 0.15,
+      "rendered_recall": 0.725,
+      "context_f1": 0.3327380952380953,
+      "avg_context_tokens": 504.35,
+      "retrieval_ms": 291.91835000000003,
+      "generation_ms": 0.29159999999999997,
+      "EM": 0.0,
+      "F1": 0.06717360701706053,
+      "oracle_gap": 0.025362872421695937,
+      "risk_decision": "measurement_only",
+      "answer_coverage": 0.5,
+      "selected_answer_coverage": 0.25,
+      "generator_id": "deterministic_extractive_sentence_v1",
+      "prompt_id": "closed_book_free_context_qa_v1",
+      "metric_id": "squad_normalized_em_f1_v1",
+      "context_recall": 0.725
+    },
+    {
+      "run": "oracle_hotpot20",
+      "graph_mode": "direct_gold_context",
+      "oracle": true,
+      "candidate_recall": null,
+      "projected_recall": null,
+      "post_refine_recall": null,
+      "rendered_recall": 1.0,
+      "context_f1": 1.0,
+      "avg_context_tokens": 56.15,
+      "retrieval_ms": 0.0,
+      "generation_ms": 0.06310000000000002,
+      "EM": 0.0,
+      "F1": 0.09253647943875647,
+      "oracle_gap": 0.0,
+      "risk_decision": "measurement_only",
+      "answer_coverage": 0.9,
+      "selected_answer_coverage": 0.35,
+      "generator_id": "deterministic_extractive_sentence_v1",
+      "prompt_id": "closed_book_free_context_qa_v1",
+      "metric_id": "squad_normalized_em_f1_v1",
+      "context_recall": 1.0
+    },
+    {
+      "run": "content_graph_hotpot20",
+      "graph_mode": "content_hybrid_sem_graph",
+      "oracle": false,
+      "candidate_recall": 0.975,
+      "projected_recall": 0.925,
+      "post_refine_recall": 0.375,
+      "rendered_recall": 0.675,
+      "context_f1": 0.28706349206349213,
+      "avg_context_tokens": 478.8,
+      "retrieval_ms": 638.9325,
+      "generation_ms": 0.27620000000000006,
+      "EM": 0.0,
+      "F1": 0.0624082379523731,
+      "oracle_gap": 0.030128241486383364,
+      "risk_decision": "no_adoption",
+      "answer_coverage": 0.55,
+      "selected_answer_coverage": 0.2,
+      "generator_id": "deterministic_extractive_sentence_v1",
+      "prompt_id": "closed_book_free_context_qa_v1",
+      "metric_id": "squad_normalized_em_f1_v1",
+      "context_recall": 0.675
+    }
+  ]
+}

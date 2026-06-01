@@ -1,0 +1,9 @@
+renderer_mode: tree_shell1_semantic_query_order
+semantic_candidate_pool: support_tree_plus_shell1
+semantic_ordering: query_angular_lexicographic
+semantic_embedding_model: nvidia/NV-Embed-v2
+semantic_embedding_dim: 4096
+semantic_distance: angular
+semantic_runtime_mode: production
+qa_prompt: common_qa
+qa_prompt_hash: 31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d

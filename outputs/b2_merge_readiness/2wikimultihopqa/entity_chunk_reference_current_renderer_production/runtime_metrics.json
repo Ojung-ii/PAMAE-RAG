@@ -1,0 +1,68 @@
+{
+  "answer_in_context": 0.4,
+  "avg_context_tokens": 351.04,
+  "candidate_pool_size": 0.0,
+  "context_f1": 0.26825396825396824,
+  "em": 0.0,
+  "embedding_missing_rate": 0.0,
+  "generation_ms": 0.20118,
+  "graph_variant": "entity_chunk_reference",
+  "num_queries": 50,
+  "oracle_leakage_count": 0,
+  "qa_f1": 0.06095939127703833,
+  "qa_prompt_hash": "31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d",
+  "qa_prompt_name": "common_qa",
+  "qa_prompt_text_exact_match": true,
+  "query_embedding_cache_hit_rate": 0.0,
+  "rendered_recall": 0.57,
+  "rendered_shell1_chunk_count": 0.0,
+  "renderer_mode": "current_renderer",
+  "retrieval_ms": 837.0614999999999,
+  "runtime_mode": "production",
+  "runtime_profile": {
+    "mean": {
+      "candidate_embedding_lookup_count": 0.0,
+      "candidate_pool_size": 0.0,
+      "duplicate_embedding_lookup_avoided": 0.0,
+      "query_embedding_cache_hit_rate": 0.0,
+      "query_embedding_cache_miss_count": 0.0,
+      "rendered_chunk_count": 7.76,
+      "rendered_shell1_chunk_count": 0.0,
+      "shell1_chunk_count": 0.0,
+      "support_tree_chunk_count": 0.0,
+      "time_anchor_ms": 777.857057795627,
+      "time_core_retrieval_ms": 767.8038737375755,
+      "time_diagnostics_logging_ms": 0.0,
+      "time_embedding_lookup_ms": 0.0,
+      "time_query_embedding_ms": 0.0,
+      "time_refinement_ms": 3.626166138565168,
+      "time_rendering_ms": 2.8534770401893184,
+      "time_semantic_ordering_ms": 0.0,
+      "time_shell1_construction_ms": 0.0,
+      "time_support_tree_ms": 0.0,
+      "time_total_retrieval_ms": 836.6088451398537,
+      "unique_candidate_embedding_count": 0.0
+    },
+    "num_queries": 50,
+    "top_two_contributors": [
+      {
+        "mean_ms": 777.857057795627,
+        "name": "time_anchor_ms"
+      },
+      {
+        "mean_ms": 767.8038737375755,
+        "name": "time_core_retrieval_ms"
+      }
+    ]
+  },
+  "score_mixing_detected": false,
+  "shell1_chunk_count": 0.0,
+  "support_tree_chunk_count": 0.0,
+  "time_diagnostics_logging_ms": 0.0,
+  "time_embedding_lookup_ms": 0.0,
+  "time_query_embedding_ms": 0.0,
+  "time_semantic_ordering_ms": 0.0,
+  "time_shell1_construction_ms": 0.0,
+  "time_total_retrieval_ms": 836.6088451398537,
+  "total_ms": 837.2626799999999
+}

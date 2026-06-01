@@ -1,0 +1,5 @@
+Secondary smoke unavailable for popqa.
+current_config=configs/content_graph/popqa_content_graph_refine_cell.yaml
+b2_config=configs/content_graph/popqa_content_graph_b2_semantic_carrier.yaml
+input=outputs/b2_robustness/popqa/inputs/examples_300.jsonl
+cache_metadata=outputs/semantic_embedding_cache/nvidia__NV_Embed_v2/popqa/metadata.json
