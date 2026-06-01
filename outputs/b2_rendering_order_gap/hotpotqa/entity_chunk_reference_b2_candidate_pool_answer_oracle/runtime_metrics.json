@@ -1,0 +1,13 @@
+{
+  "num_queries": 500,
+  "oracle_available_rate": 0.832,
+  "oracle_context_tokens": 134.714,
+  "oracle_f1": 0.13090870098354387,
+  "oracle_rendered_rate": 0.832,
+  "oracle_renderer": true,
+  "qa_prompt_hash": "31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d",
+  "qa_prompt_name": "common_qa",
+  "qa_prompt_text_exact_match": true,
+  "renderer_mode": "b2_candidate_pool_answer_oracle",
+  "uses_answer_string": true
+}

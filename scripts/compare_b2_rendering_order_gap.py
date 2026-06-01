@@ -3,16 +3,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
+import string
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from pamae_rag.data.io import read_jsonl
-from pamae_rag.diagnostics.path_realizability import answer_containing_chunk_ids
 
 EXPECTED_PROMPT_HASH = "31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d"
 CURRENT = "current_renderer"
@@ -34,6 +33,16 @@ Question:
 Context:
 Answer:""".split()
 )
+_ARTICLE_RE = re.compile(r"\b(a|an|the)\b")
+_RAW_EXAMPLE_CACHE: dict[tuple[Path, int], list[dict[str, Any]]] = {}
+_ANSWER_ID_CACHE: dict[tuple[Path, int], dict[str, set[str]]] = {}
+
+
+def _normalize_answer(text: str) -> str:
+    lowered = str(text).lower()
+    no_punct = "".join(" " if ch in string.punctuation else ch for ch in lowered)
+    no_articles = _ARTICLE_RE.sub(" ", no_punct)
+    return " ".join(no_articles.split())
 
 
 def _git(args: list[str]) -> str:
@@ -90,6 +99,69 @@ def _examples_path(dataset_root: Path, num_queries: int) -> Path | None:
     return candidates[-1] if candidates else None
 
 
+def _raw_examples(dataset_root: Path, num_queries: int) -> list[dict[str, Any]]:
+    path = _examples_path(dataset_root, num_queries)
+    if path is None:
+        return []
+    key = (path, num_queries)
+    cached = _RAW_EXAMPLE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    rows: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as handle:
+        for index, line in enumerate(handle):
+            if num_queries and index >= num_queries:
+                break
+            if line.strip():
+                rows.append(json.loads(line))
+    _RAW_EXAMPLE_CACHE[key] = rows
+    return rows
+
+
+def _gold_answers_raw(example: dict[str, Any]) -> list[str]:
+    values: list[str] = []
+    if example.get("answer"):
+        values.append(str(example["answer"]))
+    metadata = example.get("metadata")
+    possible = metadata.get("possible_answers") if isinstance(metadata, dict) else None
+    if isinstance(possible, list):
+        values.extend(str(value) for value in possible if value is not None)
+    out: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        key = _normalize_answer(value)
+        if key and key not in seen:
+            seen.add(key)
+            out.append(value)
+    return out
+
+
+def _answer_ids_by_query(dataset_root: Path, num_queries: int) -> dict[str, set[str]]:
+    path = _examples_path(dataset_root, num_queries)
+    if path is None:
+        return {}
+    key = (path, num_queries)
+    cached = _ANSWER_ID_CACHE.get(key)
+    if cached is not None:
+        return cached
+    out: dict[str, set[str]] = {}
+    for example in _raw_examples(dataset_root, num_queries):
+        answers = [_normalize_answer(answer) for answer in _gold_answers_raw(example)]
+        answers = [answer for answer in answers if answer]
+        answer_ids: set[str] = set()
+        if answers:
+            for node in example.get("nodes", []):
+                text_norm = _normalize_answer(str(node.get("text", "")))
+                if not text_norm:
+                    continue
+                padded = f" {text_norm} "
+                if any(f" {answer} " in padded for answer in answers):
+                    answer_ids.add(str(node.get("node_id")))
+        out[str(example.get("query_id"))] = answer_ids
+    _ANSWER_ID_CACHE[key] = out
+    return out
+
+
 def _qa_by_query(run_dir: Path) -> dict[str, dict[str, Any]]:
     return {str(row["query_id"]): row for row in _read_jsonl(run_dir / "qa.jsonl")}
 
@@ -100,11 +172,10 @@ def _trace_by_query(run_dir: Path) -> dict[str, dict[str, Any]]:
 
 def _prompt_tokens(dataset_root: Path, metrics: dict[str, Any]) -> float:
     num_queries = int(metrics.get("num_queries", 0) or 0)
-    path = _examples_path(dataset_root, num_queries)
-    if path is None:
+    examples = _raw_examples(dataset_root, num_queries)
+    if not examples:
         return float(metrics.get("avg_context_tokens", 0.0))
-    examples = read_jsonl(path, limit=num_queries or None)
-    question_tokens = _mean([float(len(example.query.split())) for example in examples])
+    question_tokens = _mean([float(len(str(example.get("query", "")).split())) for example in examples])
     return float(metrics.get("avg_context_tokens", 0.0)) + question_tokens + COMMON_QA_OVERHEAD_TOKENS
 
 
@@ -146,14 +217,15 @@ def _candidate_metrics(dataset_root: Path, variant: str, b2_trace: dict[str, dic
     run_dir = _variant_dir(dataset_root, variant)
     traces = _trace_by_query(run_dir)
     qas = _qa_by_query(run_dir)
-    path = _examples_path(dataset_root, len(traces))
-    if path is None or not traces:
+    examples = _raw_examples(dataset_root, len(traces))
+    answer_lookup = _answer_ids_by_query(dataset_root, len(traces))
+    if not examples or not traces:
         return {}
-    examples = read_jsonl(path, limit=len(traces))
     rows = []
     pool_matches = []
     for example in examples:
-        trace = traces.get(example.query_id)
+        query_id = str(example.get("query_id"))
+        trace = traces.get(query_id)
         if not trace:
             continue
         diag = trace.get("diagnostics") if isinstance(trace.get("diagnostics"), dict) else {}
@@ -163,11 +235,11 @@ def _candidate_metrics(dataset_root: Path, variant: str, b2_trace: dict[str, dic
         rendered = list(str(value) for value in trace.get("context_node_ids", []))
         rendered_set = set(rendered)
         cutoff = set(str(value) for value in diag.get("budget_cutoff_node_ids", []))
-        answer_ids = set(answer_containing_chunk_ids(example, example.nodes))
-        qa = qas.get(example.query_id, {})
+        answer_ids = set(answer_lookup.get(query_id, set()))
+        qa = qas.get(query_id, {})
         answer_ranks = [rendered.index(node_id) + 1 for node_id in answer_ids if node_id in rendered_set]
         if b2_trace is not None:
-            b2_diag = b2_trace.get(example.query_id, {}).get("diagnostics", {})
+            b2_diag = b2_trace.get(query_id, {}).get("diagnostics", {})
             b2_pool = set(str(value) for value in b2_diag.get("candidate_pool_chunk_ids", []))
             pool_matches.append(candidate == b2_pool)
         rows.append(

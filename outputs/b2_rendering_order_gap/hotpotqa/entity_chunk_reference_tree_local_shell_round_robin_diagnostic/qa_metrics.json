@@ -1,0 +1,223 @@
+{
+  "num_queries": 500,
+  "oracle": false,
+  "generator_id": "deterministic_extractive_sentence_v1",
+  "prompt_id": "common_qa",
+  "qa_prompt_name": "common_qa",
+  "qa_prompt_hash": "31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d",
+  "qa_prompt_text_exact_match": true,
+  "metric_id": "squad_normalized_em_f1_v1",
+  "mean_exact_match": 0.002,
+  "mean_f1": 0.07328149278934865,
+  "mean_context_recall": 0.708,
+  "mean_context_precision": 0.19701190476190497,
+  "mean_context_f1": 0.3072206349206362,
+  "mean_answer_coverage": 0.672,
+  "mean_selected_answer_coverage": 0.226,
+  "avg_context_tokens": 482.45,
+  "avg_retrieval_ms": 1222.2935400000003,
+  "avg_generation_ms": 0.29952800000000024,
+  "missing_prediction_count": 0,
+  "missing_answer_count": 0,
+  "stage_diagnostics": {
+    "candidate_generation": {
+      "num_queries": 500,
+      "status_counts": {
+        "ok": 500
+      },
+      "mean": {
+        "candidate_f1": 0.010047899811324666,
+        "candidate_precision": 0.005137064719204513,
+        "candidate_recall": 0.98,
+        "gold_support_count": 2.0,
+        "gold_support_surviving_count": 1.774,
+        "gold_supporting_evidence_survival": 0.887,
+        "latency_ms": 205.45322357944679,
+        "num_samples": 5.0,
+        "sampled_candidate_count": 181.93,
+        "support_fact_count": 2.504,
+        "support_fact_resolved_count": 2.458,
+        "support_fact_resolved_survival": 0.9037666666666667,
+        "support_fact_survival": 0.8879000000000001,
+        "support_fact_surviving_count": 2.226,
+        "survivor_count": 181.93,
+        "token_count": 16977.592
+      }
+    },
+    "content_graph_projection": {
+      "num_queries": 500,
+      "status_counts": {
+        "ok": 500
+      },
+      "mean": {
+        "gold_support_count": 2.0,
+        "gold_support_surviving_count": 1.906,
+        "gold_supporting_evidence_survival": 0.953,
+        "latency_ms": 752.8442811226705,
+        "projected_node_count": 491.276,
+        "support_fact_count": 2.504,
+        "support_fact_resolved_count": 2.458,
+        "support_fact_resolved_survival": 0.9719999999999999,
+        "support_fact_survival": 0.9531333333333333,
+        "support_fact_surviving_count": 2.39,
+        "survivor_count": 491.276,
+        "token_count": 48363.374
+      }
+    },
+    "context_rendering": {
+      "num_queries": 500,
+      "status_counts": {
+        "ok": 500
+      },
+      "mean": {
+        "budget_cutoff_count": 75.524,
+        "candidate_embedding_lookup_count": 82.758,
+        "candidate_pool_size": 82.758,
+        "context_f1": 0.3072206349206362,
+        "context_precision": 0.19701190476190497,
+        "context_recall": 0.708,
+        "context_tokens": 482.45,
+        "duplicate_embedding_lookup_avoided": 0.0,
+        "embedding_missing_rate": 0.0,
+        "gold_support_count": 2.0,
+        "gold_support_surviving_count": 1.416,
+        "gold_supporting_evidence_survival": 0.708,
+        "latency_ms": 29.13848410837818,
+        "max_shell_bucket_size": 30.898,
+        "mean_shell_bucket_size": 17.470833333333342,
+        "oracle_leakage_count": 0.0,
+        "pool_chunk_count": 82.758,
+        "query_embedding_cache_hit_rate": 1.0,
+        "query_embedding_cache_miss_count": 0.0,
+        "rendered_f1": 0.3072206349206362,
+        "rendered_precision": 0.19701190476190497,
+        "rendered_recall": 0.708,
+        "rendered_shell1_chunk_count": 2.78,
+        "round_robin_passes_used": 30.898,
+        "semantic_missing_node_count": 0.0,
+        "shell1_chunk_count": 78.234,
+        "shell2_chunk_count": 0.0,
+        "shell_assignment_count": 78.234,
+        "shell_assignment_coverage": 1.0,
+        "shell_budget_monopoly_rate": 0.5266000000000005,
+        "support_fact_count": 2.504,
+        "support_fact_resolved_count": 2.458,
+        "support_fact_resolved_survival": 0.7257000000000002,
+        "support_fact_survival": 0.7088333333333335,
+        "support_fact_surviving_count": 1.768,
+        "support_tree_chunk_count": 4.524,
+        "survivor_count": 7.234,
+        "time_embedding_lookup_ms": 11.318508409429342,
+        "time_query_embedding_ms": 0.0,
+        "time_semantic_ordering_ms": 1.5396227550227195,
+        "time_semantic_renderer_total_ms": 22.04781659319997,
+        "time_shell1_construction_ms": 8.16975281899795,
+        "time_support_tree_ms": 8.16975281899795,
+        "token_count": 482.45,
+        "unique_candidate_embedding_count": 82.758
+      }
+    },
+    "final_qa": {
+      "num_queries": 500,
+      "status_counts": {
+        "ok": 500
+      },
+      "mean": {
+        "answer_coverage": 0.672,
+        "context_f1": 0.3072206349206362,
+        "context_precision": 0.19701190476190497,
+        "context_recall": 0.708,
+        "gold_support_count": 2.0,
+        "gold_support_surviving_count": 1.416,
+        "gold_supporting_evidence_survival": 0.708,
+        "latency_ms": 0.29952800000000024,
+        "qa_exact_match": 0.002,
+        "qa_f1": 0.07328149278934865,
+        "rendered_f1": 0.3072206349206362,
+        "rendered_precision": 0.19701190476190497,
+        "rendered_recall": 0.708,
+        "selected_answer_coverage": 0.226,
+        "support_fact_count": 2.504,
+        "support_fact_resolved_count": 2.46,
+        "support_fact_resolved_survival": 0.7247000000000002,
+        "support_fact_survival": 0.7088333333333335,
+        "support_fact_surviving_count": 1.768,
+        "survivor_count": 7.234,
+        "token_count": 482.45
+      }
+    },
+    "local_refinement": {
+      "num_queries": 500,
+      "status_counts": {
+        "ok": 500
+      },
+      "mean": {
+        "gold_support_count": 2.0,
+        "gold_support_surviving_count": 0.704,
+        "gold_supporting_evidence_survival": 0.352,
+        "latency_ms": 7.899842774262652,
+        "objective_after": 0.7402354532827212,
+        "objective_before": 0.7411746152253548,
+        "pre_refinement_anchor_count": 3.0,
+        "pre_refinement_gold_supporting_evidence_survival": 0.355,
+        "pre_refinement_support_fact_count": 2.504,
+        "pre_refinement_support_fact_resolved_count": 2.458,
+        "pre_refinement_support_fact_resolved_survival": 0.36303333333333343,
+        "pre_refinement_support_fact_survival": 0.3577,
+        "pre_refinement_support_fact_surviving_count": 0.902,
+        "support_fact_count": 2.504,
+        "support_fact_resolved_count": 2.458,
+        "support_fact_resolved_survival": 0.3603666666666667,
+        "support_fact_survival": 0.35503333333333337,
+        "support_fact_surviving_count": 0.896,
+        "survivor_count": 3.0,
+        "token_count": 193.116
+      }
+    },
+    "query_anchor_construction": {
+      "num_queries": 500,
+      "status_counts": {
+        "ok": 500
+      },
+      "mean": {
+        "candidate_f1": 0.010047899811324666,
+        "candidate_precision": 0.005137064719204513,
+        "candidate_recall": 0.98,
+        "gold_support_count": 2.0,
+        "gold_support_surviving_count": 1.96,
+        "gold_supporting_evidence_survival": 0.98,
+        "latency_ms": 902.7749053122243,
+        "num_anchor_candidates": 515.046,
+        "num_universe_nodes": 515.046,
+        "support_fact_count": 2.504,
+        "support_fact_resolved_count": 2.458,
+        "support_fact_resolved_survival": 1.0,
+        "support_fact_survival": 0.9801333333333333,
+        "support_fact_surviving_count": 2.458,
+        "survivor_count": 515.046,
+        "token_count": 48363.374
+      }
+    },
+    "reranking_scoring": {
+      "num_queries": 500,
+      "status_counts": {
+        "ok": 500
+      },
+      "mean": {
+        "anchor_count": 3.0,
+        "gold_support_count": 2.0,
+        "gold_support_surviving_count": 0.704,
+        "gold_supporting_evidence_survival": 0.352,
+        "latency_ms": 0.0,
+        "objective_after_refinement": 0.7402354532827212,
+        "support_fact_count": 2.504,
+        "support_fact_resolved_count": 2.458,
+        "support_fact_resolved_survival": 0.3603666666666667,
+        "support_fact_survival": 0.35503333333333337,
+        "support_fact_surviving_count": 0.896,
+        "survivor_count": 3.0,
+        "token_count": 193.116
+      }
+    }
+  }
+}
