@@ -189,6 +189,8 @@ def validate_config(cfg: AppConfig) -> None:
         "tree_shell1_graph_order",
         "tree_shell1_semantic_query_order",
         "tree_shell1_semantic_tree_order",
+        "tree_local_shell_interleave",
+        "tree_local_shell_round_robin",
         "semantic_weighted_tree_diagnostic",
     }
     relevance_modes = {
@@ -208,24 +210,28 @@ def validate_config(cfg: AppConfig) -> None:
         raise ValueError("pamae.semantic_runtime_mode must be one of ['diagnostic', 'production']")
     if cfg.pamae.semantic_distance != "angular":
         raise ValueError("pamae.semantic_distance must be 'angular'")
-    if cfg.pamae.renderer == "tree_shell1_semantic_query_order":
+    if cfg.pamae.renderer in {
+        "tree_shell1_semantic_query_order",
+        "tree_local_shell_interleave",
+        "tree_local_shell_round_robin",
+    }:
         if cfg.pamae.semantic_candidate_pool != "support_tree_plus_shell1":
             raise ValueError(
-                "tree_shell1_semantic_query_order requires "
+                f"{cfg.pamae.renderer} requires "
                 "pamae.semantic_candidate_pool == 'support_tree_plus_shell1'"
             )
         if cfg.pamae.semantic_ordering != "query_angular_lexicographic":
             raise ValueError(
-                "tree_shell1_semantic_query_order requires "
+                f"{cfg.pamae.renderer} requires "
                 "pamae.semantic_ordering == 'query_angular_lexicographic'"
             )
         if cfg.pamae.semantic_embedding_model != "nvidia/NV-Embed-v2":
             raise ValueError(
-                "tree_shell1_semantic_query_order requires "
+                f"{cfg.pamae.renderer} requires "
                 "pamae.semantic_embedding_model == 'nvidia/NV-Embed-v2'"
             )
         if cfg.pamae.semantic_embedding_dim != 4096:
-            raise ValueError("tree_shell1_semantic_query_order requires pamae.semantic_embedding_dim == 4096")
+            raise ValueError(f"{cfg.pamae.renderer} requires pamae.semantic_embedding_dim == 4096")
     elif cfg.pamae.renderer in {"tree_shell1_graph_order", "tree_shell1_semantic_tree_order"}:
         if cfg.pamae.semantic_candidate_pool not in {"support_tree_plus_shell1", "none"}:
             raise ValueError("semantic shell renderers use semantic_candidate_pool support_tree_plus_shell1")
