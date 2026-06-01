@@ -3,6 +3,9 @@
 - Branch: `diagnose-b2-oracle-gap-common-prompt`
 - Commit: `fd57368`
 - Final label: `PROTOCOL_MISMATCH_STOP`
+- Mainline recheck: `origin/main` remains at `1622cf2` and does not contain B2 feature-flag files.
+- B2 merge prerequisite: no GitHub PR was found for `prepare-b2-mainline-merge`; an attempt to create it with the GitHub app failed with `403 Resource not accessible by integration`.
+- Manual PR URL: `https://github.com/Ojung-ii/PAMAE-RAG/pull/new/prepare-b2-mainline-merge`
 
 ## Goal And Non-Goals
 
@@ -66,7 +69,7 @@ The Common Prompt Native reference is aggregate-only and its numeric values are 
 
 ## Recommended Next Experiment
 
-First merge or check out the B2 feature-flag implementation on `main`, then re-run this diagnostic with the actual Common Prompt Native numeric baseline table. Only then should candidate-pool, rendering/order, and generator/context-use gaps be interpreted.
+First merge or check out the B2 feature-flag implementation on `main`, then re-run this diagnostic with the actual Common Prompt Native numeric baseline table. The already-pushed B2 branch is `prepare-b2-mainline-merge`, and the manual PR URL is `https://github.com/Ojung-ii/PAMAE-RAG/pull/new/prepare-b2-mainline-merge`. Only after B2 is present on mainline should candidate-pool, rendering/order, and generator/context-use gaps be interpreted.
 
 ## Local-Minimum Guard
 
