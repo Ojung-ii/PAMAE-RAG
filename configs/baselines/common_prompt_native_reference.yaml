@@ -1,0 +1,64 @@
+baseline_protocol_name: common_prompt_native
+prompt_name: common_qa
+prompt_hash: 31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d
+source: user_provided_table
+notes: aggregate reference table; exact query IDs must be verified before strict paired comparison
+reference_rows_available: false
+missing_reason: >-
+  The Common Prompt Native numeric baseline table was referenced by the task,
+  but the actual values were not present in the repository or in the available
+  prompt text for this turn. Rows below preserve the required dataset/method
+  coverage and schema with null metric values; they must be filled from the
+  user-provided table before aggregate baseline deltas can be claimed.
+required_fields:
+  - dataset
+  - method
+  - Recall@5
+  - EM
+  - F1
+  - avg_context_tokens
+  - avg_prompt_tokens
+  - F1_per_1k_ctx
+  - SF-P
+  - SF-R
+  - SF-F1
+  - retrieval_ms
+  - generation_ms
+  - total_ms
+expected_datasets:
+  - hotpotqa
+  - 2wikimultihopqa
+  - musique
+  - popqa
+expected_methods:
+  - BM25
+  - Dense RAG
+  - RAPTOR
+  - HippoRAG2
+  - LightRAG
+  - ACE-RAG
+rows:
+  - {dataset: hotpotqa, method: BM25, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: hotpotqa, method: Dense RAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: hotpotqa, method: RAPTOR, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: hotpotqa, method: HippoRAG2, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: hotpotqa, method: LightRAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: hotpotqa, method: ACE-RAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: 2wikimultihopqa, method: BM25, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: 2wikimultihopqa, method: Dense RAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: 2wikimultihopqa, method: RAPTOR, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: 2wikimultihopqa, method: HippoRAG2, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: 2wikimultihopqa, method: LightRAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: 2wikimultihopqa, method: ACE-RAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: musique, method: BM25, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: musique, method: Dense RAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: musique, method: RAPTOR, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: musique, method: HippoRAG2, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: musique, method: LightRAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: musique, method: ACE-RAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: popqa, method: BM25, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: popqa, method: Dense RAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: popqa, method: RAPTOR, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: popqa, method: HippoRAG2, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: popqa, method: LightRAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}
+  - {dataset: popqa, method: ACE-RAG, Recall@5: null, EM: null, F1: null, avg_context_tokens: null, avg_prompt_tokens: null, F1_per_1k_ctx: null, SF-P: null, SF-R: null, SF-F1: null, retrieval_ms: null, generation_ms: null, total_ms: null}

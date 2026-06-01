@@ -17,3 +17,15 @@ data/graphs/*
 !data/graphs/.gitkeep
 data/runs/*
 !data/runs/.gitkeep
+
+# Local diagnostic outputs and caches can be large. Keep compact committed
+# summaries explicit rather than sweeping generated artifacts into commits.
+outputs/
+!outputs/.gitkeep
+*.npy
+*.npz
+*.pt
+*.bin
+huggingface/
+hf_cache/
+.cache/
