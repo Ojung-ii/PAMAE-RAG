@@ -123,6 +123,72 @@ def test_b2_embedding_cache_validation_accepts_nv_embed_v2(tmp_path) -> None:
     assert validation["all_vectors_l2_normalized"] is True
 
 
+def test_b2_missing_semantic_cache_fails_loudly(monkeypatch) -> None:
+    cfg = load_config("configs/content_graph/2wikimultihopqa_content_graph_b2_semantic_carrier.yaml")
+    cfg = replace(
+        cfg,
+        universe=replace(cfg.universe, max_nodes=10, min_relevance_mass=1.0),
+        pamae=replace(
+            cfg.pamae,
+            k=2,
+            num_samples=2,
+            sample_size_per_k=4,
+            sample_size_cap=4,
+            max_context_tokens=64,
+            max_context_nodes=None,
+        ),
+    )
+    nodes = (
+        _node("c0", [1.0, 0.0], 0.45),
+        _node("c1", [0.9, 0.1], 0.35),
+        _node("c2", [0.0, 1.0], 0.15),
+        _node("c3", [0.1, 0.9], 0.05),
+    )
+    example = QueryExample(query_id="q", query="question", nodes=nodes, answer="evidence")
+    monkeypatch.delenv("PAMAE_SEMANTIC_CACHE_DIR", raising=False)
+
+    with pytest.raises(ValueError, match="requires PAMAE_SEMANTIC_CACHE_DIR"):
+        run_query_pamae(example, cfg)
+
+
+def test_current_renderer_does_not_require_or_validate_semantic_cache(monkeypatch) -> None:
+    cfg = load_config("configs/content_graph/2wikimultihopqa_content_graph_refine_cell.yaml")
+    cfg = replace(
+        cfg,
+        universe=replace(cfg.universe, max_nodes=10, min_relevance_mass=1.0),
+        pamae=replace(
+            cfg.pamae,
+            renderer="current_renderer",
+            renderer_mode="current_renderer",
+            k=2,
+            num_samples=2,
+            sample_size_per_k=4,
+            sample_size_cap=4,
+            max_context_tokens=64,
+            max_context_nodes=None,
+        ),
+    )
+    nodes = (
+        _node("c0", [1.0, 0.0], 0.45),
+        _node("c1", [0.9, 0.1], 0.35),
+        _node("c2", [0.0, 1.0], 0.15),
+        _node("c3", [0.1, 0.9], 0.05),
+    )
+    example = QueryExample(query_id="q", query="question", nodes=nodes, answer="evidence")
+    monkeypatch.delenv("PAMAE_SEMANTIC_CACHE_DIR", raising=False)
+
+    def fail_if_called(*args, **kwargs):  # pragma: no cover - assertion helper
+        raise AssertionError("current_renderer must not validate B2 semantic cache")
+
+    monkeypatch.setattr("pamae_rag.pipeline.validate_b2_cache", fail_if_called)
+
+    result = run_query_pamae(example, cfg)
+
+    assert result.context_node_ids
+    assert result.diagnostics["renderer"] == "cell_top_rho"
+    assert "embedding_model_id" not in result.diagnostics
+
+
 def test_common_qa_prompt_hash_is_fixed() -> None:
     assert PROMPT_HASH == EXPECTED_COMMON_QA_HASH
 
