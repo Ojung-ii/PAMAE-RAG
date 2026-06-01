@@ -1,0 +1,6 @@
+Dataset musique is unavailable for B2 oracle-gap common-prompt diagnostics.
+Reason: missing current config, B2 config, processed QA, or processed corpus.
+current_config=configs/content_graph/musique_content_graph_refine_cell.yaml
+b2_config=configs/content_graph/musique_content_graph_b2_semantic_carrier.yaml
+raw_qa=data/processed/musique.json
+raw_corpus=data/processed/musique_corpus.json

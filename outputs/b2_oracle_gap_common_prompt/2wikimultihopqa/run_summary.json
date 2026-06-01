@@ -1,0 +1,16 @@
+{
+  "dataset": "2wikimultihopqa",
+  "num_queries": 500,
+  "qa_prompt_hash": "31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d",
+  "qa_prompt_text_exact_match": true,
+  "variants": [
+    "answer_containing_oracle",
+    "answer_copy_oracle",
+    "b2_candidate_pool_answer_oracle",
+    "b2_candidate_pool_gold_oracle",
+    "b2_rendered_answer_oracle",
+    "current_renderer",
+    "gold_support_oracle",
+    "tree_shell1_semantic_query_order"
+  ]
+}

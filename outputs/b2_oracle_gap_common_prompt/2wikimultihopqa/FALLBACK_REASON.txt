@@ -1,0 +1,1 @@
+Requested 1000 queries, but this diagnostic runner uses 500-query fallback to avoid overnight cache regeneration and keep 2Wiki/Hotpot sample sizes comparable.

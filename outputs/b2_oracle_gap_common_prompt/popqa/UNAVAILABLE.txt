@@ -1,0 +1,6 @@
+Dataset popqa is unavailable for B2 oracle-gap common-prompt diagnostics.
+Reason: missing current config, B2 config, processed QA, or processed corpus.
+current_config=configs/content_graph/popqa_content_graph_refine_cell.yaml
+b2_config=configs/content_graph/popqa_content_graph_b2_semantic_carrier.yaml
+raw_qa=data/processed/popqa.json
+raw_corpus=data/processed/popqa_corpus.json
