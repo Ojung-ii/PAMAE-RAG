@@ -1,0 +1,61 @@
+{
+  "boundary_generalization_score": 0.0,
+  "groups": {
+    "high_title_question_overlap": {
+      "count": 270,
+      "mean_b2_flat_f1": 0.08240854979986895,
+      "mean_delta_doc_boundary_minus_flat": 0.0,
+      "mean_delta_title_minus_doc_boundary": 0.006182357865439184,
+      "mean_doc_boundary_grouped_f1": 0.08240854979986895,
+      "mean_title_grouped_f1": 0.08859090766530815
+    },
+    "low_title_question_overlap": {
+      "count": 230,
+      "mean_b2_flat_f1": 0.0648272169526596,
+      "mean_delta_doc_boundary_minus_flat": 0.0,
+      "mean_delta_title_minus_doc_boundary": -0.0001279879540749103,
+      "mean_doc_boundary_grouped_f1": 0.0648272169526596,
+      "mean_title_grouped_f1": 0.06469922899858468
+    },
+    "title_contains_answer=False": {
+      "count": 377,
+      "mean_b2_flat_f1": 0.058746899638077346,
+      "mean_delta_doc_boundary_minus_flat": 0.0,
+      "mean_delta_title_minus_doc_boundary": 0.00038426989425174537,
+      "mean_doc_boundary_grouped_f1": 0.058746899638077346,
+      "mean_title_grouped_f1": 0.05913116953232911
+    },
+    "title_contains_answer=True": {
+      "count": 123,
+      "mean_b2_flat_f1": 0.12205680635383065,
+      "mean_delta_doc_boundary_minus_flat": 0.0,
+      "mean_delta_title_minus_doc_boundary": 0.012153899545515788,
+      "mean_doc_boundary_grouped_f1": 0.12205680635383065,
+      "mean_title_grouped_f1": 0.13421070589934644
+    },
+    "title_contains_query_entity=False": {
+      "count": 24,
+      "mean_b2_flat_f1": 0.038509098087902434,
+      "mean_delta_doc_boundary_minus_flat": 0.0,
+      "mean_delta_title_minus_doc_boundary": 0.0,
+      "mean_doc_boundary_grouped_f1": 0.038509098087902434,
+      "mean_title_grouped_f1": 0.038509098087902434
+    },
+    "title_contains_query_entity=True": {
+      "count": 476,
+      "mean_b2_flat_f1": 0.07612678569530815,
+      "mean_delta_doc_boundary_minus_flat": 0.0,
+      "mean_delta_title_minus_doc_boundary": 0.0034449567105700636,
+      "mean_doc_boundary_grouped_f1": 0.07612678569530815,
+      "mean_title_grouped_f1": 0.07957174240587822
+    }
+  },
+  "mean_delta_doc_boundary_minus_flat": 0.0,
+  "mean_delta_title_minus_doc_boundary": 0.0032795987884627004,
+  "mean_title_answer_overlap": 0.047491958519387506,
+  "mean_title_question_overlap": 0.15289743843319661,
+  "num_queries": 500,
+  "title_contains_answer_rate": 0.246,
+  "title_contains_query_entity_rate": 0.952,
+  "title_dependency_score": 0.0032795987884627004
+}
