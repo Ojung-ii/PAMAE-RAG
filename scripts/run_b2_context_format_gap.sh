@@ -87,25 +87,37 @@ export PAMAE_SEMANTIC_CACHE_DIR="${CACHE_ROOT}"
 
 CURRENT_CONFIG="configs/content_graph/${DATASET}_content_graph_refine_cell.yaml"
 METRIC_CONFIG="configs/content_graph/${DATASET}_content_graph_metric_path_carrier.yaml"
+B2_CONFIG="configs/content_graph/${DATASET}_content_graph_b2_semantic_carrier.yaml"
 
-"${PYTHON_BIN}" scripts/run_b2_runtime_profile_variant.py \
-  --config "${CURRENT_CONFIG}" \
-  --input "${INPUT}" \
-  --output-dir "${DATASET_ROOT}/entity_chunk_reference_current_renderer" \
-  --renderer-mode current_renderer \
-  --runtime-mode diagnostic \
-  --limit "${MAX_QUERIES}" \
-  --max-context-tokens 512
+run_if_needed() {
+  local out_dir="$1"
+  shift
+  if [[ -f "${out_dir}/runtime_metrics.json" && -f "${out_dir}/qa_metrics.json" && -z "${FORCE_RERUN:-}" ]]; then
+    echo "Skipping completed run: ${out_dir}"
+    return 0
+  fi
+  "$@"
+}
 
-"${PYTHON_BIN}" scripts/run_b2_runtime_profile_variant.py \
-  --config "${METRIC_CONFIG}" \
-  --input "${INPUT}" \
-  --output-dir "${DATASET_ROOT}/entity_chunk_reference_tree_shell1_semantic_query_order" \
-  --renderer-mode tree_shell1_semantic_query_order \
-  --renderer-override tree_shell1_semantic_query_order \
-  --runtime-mode diagnostic \
-  --limit "${MAX_QUERIES}" \
-  --max-context-tokens 512
+run_if_needed "${DATASET_ROOT}/entity_chunk_reference_current_renderer" \
+  "${PYTHON_BIN}" scripts/run_b2_runtime_profile_variant.py \
+    --config "${CURRENT_CONFIG}" \
+    --input "${INPUT}" \
+    --output-dir "${DATASET_ROOT}/entity_chunk_reference_current_renderer" \
+    --renderer-mode current_renderer \
+    --runtime-mode diagnostic \
+    --limit "${MAX_QUERIES}" \
+    --max-context-tokens 512
+
+run_if_needed "${DATASET_ROOT}/entity_chunk_reference_tree_shell1_semantic_query_order" \
+  "${PYTHON_BIN}" scripts/run_b2_runtime_profile_variant.py \
+    --config "${B2_CONFIG}" \
+    --input "${INPUT}" \
+    --output-dir "${DATASET_ROOT}/entity_chunk_reference_tree_shell1_semantic_query_order" \
+    --renderer-mode tree_shell1_semantic_query_order \
+    --runtime-mode diagnostic \
+    --limit "${MAX_QUERIES}" \
+    --max-context-tokens 512
 
 B2_DIR="${DATASET_ROOT}/entity_chunk_reference_tree_shell1_semantic_query_order"
 for format_name in \
@@ -115,11 +127,12 @@ for format_name in \
   b2_compact_evidence_blocks \
   b2_numbered_evidence_blocks
 do
-  "${PYTHON_BIN}" scripts/run_b2_context_format_variant.py \
-    --input "${INPUT}" \
-    --b2-retrieval "${B2_DIR}/retrieval_trace.jsonl" \
-    --b2-metrics "${B2_DIR}/runtime_metrics.json" \
-    --output-dir "${DATASET_ROOT}/entity_chunk_reference_${format_name}" \
-    --format-name "${format_name}" \
-    --limit "${MAX_QUERIES}"
+  run_if_needed "${DATASET_ROOT}/entity_chunk_reference_${format_name}" \
+    "${PYTHON_BIN}" scripts/run_b2_context_format_variant.py \
+      --input "${INPUT}" \
+      --b2-retrieval "${B2_DIR}/retrieval_trace.jsonl" \
+      --b2-metrics "${B2_DIR}/runtime_metrics.json" \
+      --output-dir "${DATASET_ROOT}/entity_chunk_reference_${format_name}" \
+      --format-name "${format_name}" \
+      --limit "${MAX_QUERIES}"
 done

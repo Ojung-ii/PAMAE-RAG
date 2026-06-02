@@ -91,6 +91,12 @@ def _question_token_mean(dataset_root: Path, dataset: str, limit: int) -> float:
     for path in _input_candidates(dataset_root, dataset):
         if not path.exists():
             continue
+        # Oracle-gap sample inputs can be multi-GB JSONL files because each row
+        # may carry large corpus context. The comparison report only needs a
+        # prompt-token estimate, so avoid decoding giant files just to recover
+        # question text.
+        if path.stat().st_size > 50_000_000:
+            continue
         values: list[float] = []
         with path.open("r", encoding="utf-8") as handle:
             for index, line in enumerate(handle):
@@ -348,6 +354,7 @@ def build_report(root: Path, datasets: list[str], baseline_table: Path) -> tuple
         "",
         "- Same-chunk, no retrieval call, prompt hash, no leakage, token accounting, and determinism tests were added.",
         "- Verification command: `python -m compileall src tests scripts && pytest -q`.",
+        "- Prompt-token accounting uses compact query inputs when available; oversized oracle sample-input JSONL files are skipped to avoid report-time cache bloat scans.",
         "",
     ]
     for summary in summaries:
@@ -409,7 +416,7 @@ def build_report(root: Path, datasets: list[str], baseline_table: Path) -> tuple
             "",
             "## Recommended Next Experiment",
             "",
-            "If no format variant passes both primary datasets, the remaining B2 gap is not explained by simple deterministic serialization. Return to candidate-pool oracle analysis or design a non-gold answer-carrier proxy.",
+            "Prepare a feature-flagged serialization update for the gate-passing title-grouped B2 formatter, then re-run primary and secondary validation before changing any default. Keep path-grouped formatting as a diagnostic lead because it produced the strongest F1 but missed the Hotpot generation-time gate.",
             "",
             "## Local-Minimum Guard",
             "",
