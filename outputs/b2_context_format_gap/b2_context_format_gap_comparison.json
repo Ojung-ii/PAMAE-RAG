@@ -1,6 +1,6 @@
 {
   "branch": "diagnose-b2-context-format-gap",
-  "commit": "5202e35",
+  "commit": "7c64f85",
   "datasets": [
     {
       "baseline_comparison": {
@@ -45,10 +45,10 @@
         }
       },
       "oracle": {
-        "answer_containing_oracle_F1": 0.2687636850476155,
+        "answer_containing_oracle_F1": 0.26876368504761594,
         "b2_candidate_pool_answer_oracle_F1": 0.1311353858031389,
         "comparison": "same-query-reference",
-        "gap_to_answer_containing_oracle": 0.1944425483574628,
+        "gap_to_answer_containing_oracle": 0.19444254835746325,
         "gap_to_b2_candidate_pool_answer_oracle": 0.056814249112986215,
         "same_sample": true
       },
@@ -322,11 +322,11 @@
         }
       },
       "oracle": {
-        "answer_containing_oracle_F1": 0.22887432075822312,
-        "b2_candidate_pool_answer_oracle_F1": 0.1318418172591935,
+        "answer_containing_oracle_F1": 0.2288743207582234,
+        "b2_candidate_pool_answer_oracle_F1": 0.13184181725919356,
         "comparison": "same-query-reference",
-        "gap_to_answer_containing_oracle": 0.14778932697760191,
-        "gap_to_b2_candidate_pool_answer_oracle": 0.0507568234785723,
+        "gap_to_answer_containing_oracle": 0.1477893269776022,
+        "gap_to_b2_candidate_pool_answer_oracle": 0.050756823478572355,
         "same_sample": true
       },
       "rows": {

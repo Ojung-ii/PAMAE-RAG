@@ -1,7 +1,7 @@
 # B2 Context Format Gap Report
 
 - Branch: `diagnose-b2-context-format-gap`
-- Commit: `5202e35`
+- Commit: `7c64f85`
 - Fixed prompt hash: `31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d`
 - Final decision: `CONTEXT_FORMAT_GAP_REDUCED`
 
