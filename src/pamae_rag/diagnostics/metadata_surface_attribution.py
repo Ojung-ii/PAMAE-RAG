@@ -13,6 +13,7 @@ from pamae_rag.rendering.b2_metadata_surface_serializers import (
     B2_TITLE_GROUPED,
     B2_TITLE_MASKED,
     B2_TITLE_PLUS_ENTITY_HEADER,
+    MetadataSurfaceCache,
     format_b2_metadata_surface_context_nodes,
     title_texts,
 )
@@ -82,11 +83,13 @@ def _entity_surfaces(
     *,
     selected_nodes: Sequence[EvidenceNode],
     graph_nodes: Sequence[EvidenceNode],
+    surface_cache: MetadataSurfaceCache | None = None,
 ) -> tuple[list[str], float, bool]:
     formatted = format_b2_metadata_surface_context_nodes(
         selected_nodes,
         format_name=B2_CHUNK_ENTITY_HEADER,
         graph_nodes=graph_nodes,
+        surface_cache=surface_cache,
     )
     surfaces: list[str] = []
     counts: list[int] = []
@@ -104,11 +107,13 @@ def query_metadata_surface_row(
     example: QueryExample,
     selected_nodes: Sequence[EvidenceNode],
     qa_rows_by_variant: Mapping[str, Mapping[str, dict[str, Any]]],
+    surface_cache: MetadataSurfaceCache | None = None,
 ) -> dict[str, Any]:
     titles = title_texts(selected_nodes)
     entity_surfaces, entity_count_mean, entity_header_truncated = _entity_surfaces(
         selected_nodes=selected_nodes,
         graph_nodes=example.nodes,
+        surface_cache=surface_cache,
     )
     answer = example.answer or ""
     flat_f1 = _f1(qa_rows_by_variant, B2_FLAT, example.query_id)

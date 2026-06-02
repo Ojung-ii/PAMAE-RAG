@@ -25,6 +25,8 @@ from pamae_rag.rendering.b2_metadata_surface_serializers import (
     B2_TITLE_GROUPED,
     B2_TITLE_MASKED,
     B2_TITLE_PLUS_ENTITY_HEADER,
+    MetadataSurfaceCache,
+    build_metadata_surface_cache,
     format_b2_metadata_surface_context_nodes,
 )
 
@@ -82,6 +84,7 @@ def _format_prediction_rows(
     examples: list[QueryExample],
     b2_rows: list[dict[str, Any]],
     format_name: str,
+    surface_caches: dict[str, MetadataSurfaceCache],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     if len(examples) != len(b2_rows):
         raise ValueError(f"Input examples and B2 trace length differ: {len(examples)} != {len(b2_rows)}")
@@ -96,6 +99,7 @@ def _format_prediction_rows(
             original_nodes,
             format_name=format_name,
             graph_nodes=example.nodes,
+            surface_cache=surface_caches[str(example.query_id)],
         )
         formatted_ids = [node.node_id for node in formatted.nodes]
         same_ids = formatted_ids == original_ids
@@ -197,6 +201,7 @@ def run_format_variants(
     examples = read_jsonl(input_path, limit=limit)
     b2_rows = _read_jsonl_dicts(b2_trace_path)[: len(examples)]
     output_root.mkdir(parents=True, exist_ok=True)
+    surface_caches = {str(example.query_id): build_metadata_surface_cache(example.nodes) for example in examples}
     qa_rows_for_attribution: dict[str, list[dict[str, Any]]] = {}
     summary: dict[str, Any] = {"dataset": dataset, "variants": {}}
     for variant in FORMAT_VARIANTS:
@@ -206,6 +211,7 @@ def run_format_variants(
             examples=examples,
             b2_rows=b2_rows,
             format_name=variant,
+            surface_caches=surface_caches,
         )
         prediction_path = variant_dir / "retrieval_trace.jsonl"
         qa_path = variant_dir / "qa.jsonl"
@@ -225,6 +231,8 @@ def run_format_variants(
         runtime = _runtime_metrics(variant=variant, qa_metrics=qa_metrics, invariant_rows=invariant_rows)
         (variant_dir / "runtime_metrics.json").write_text(json.dumps(runtime, indent=2, sort_keys=True), encoding="utf-8")
         qa_rows_for_attribution[variant] = _read_jsonl_dicts(qa_path)
+        prediction_path.unlink(missing_ok=True)
+        qa_path.unlink(missing_ok=True)
         summary["variants"][variant] = runtime
 
     rows_by_variant = qa_rows_by_variant(qa_rows_for_attribution)
@@ -235,6 +243,7 @@ def run_format_variants(
                 example=example,
                 selected_nodes=_selected_nodes(example, b2_row),
                 qa_rows_by_variant=rows_by_variant,
+                surface_cache=surface_caches[str(example.query_id)],
             )
         )
     write_jsonl(output_root / "metadata_surface_attribution.jsonl", attribution_rows)

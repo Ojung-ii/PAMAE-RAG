@@ -55,6 +55,12 @@ class FormattedContext:
     diagnostics: dict[str, object]
 
 
+@dataclass(frozen=True)
+class MetadataSurfaceCache:
+    entity_headers: dict[str, EntityHeader]
+    content_graph_title_metadata_used: bool
+
+
 def _title(node: EvidenceNode) -> str:
     value = node.metadata.get("title") or node.metadata.get("source_title") or ""
     return str(value).strip()
@@ -142,6 +148,14 @@ def _entity_surface_index(nodes: Sequence[EvidenceNode]) -> tuple[dict[str, Enti
     return headers, index
 
 
+def build_metadata_surface_cache(nodes: Sequence[EvidenceNode]) -> MetadataSurfaceCache:
+    entity_headers, content_index = _entity_surface_index(tuple(nodes))
+    return MetadataSurfaceCache(
+        entity_headers=entity_headers,
+        content_graph_title_metadata_used=bool(content_index.diagnostics.get("content_graph_title_metadata_used", False)),
+    )
+
+
 def _entity_line(header: EntityHeader) -> str:
     entities = "; ".join(header.entities) if header.entities else "none"
     return f"Entities: {entities}"
@@ -190,11 +204,14 @@ def format_b2_metadata_surface_context_nodes(
     *,
     format_name: str,
     graph_nodes: Sequence[EvidenceNode] | None = None,
+    surface_cache: MetadataSurfaceCache | None = None,
 ) -> FormattedContext:
     if format_name not in METADATA_SURFACE_FORMATS:
         raise ValueError(f"Unknown B2 metadata surface format: {format_name}")
-    index_nodes = tuple(graph_nodes) if graph_nodes is not None else tuple(nodes)
-    entity_headers, content_index = _entity_surface_index(index_nodes)
+    if surface_cache is None:
+        index_nodes = tuple(graph_nodes) if graph_nodes is not None else tuple(nodes)
+        surface_cache = build_metadata_surface_cache(index_nodes)
+    entity_headers = surface_cache.entity_headers
     source_id_map = _source_ids(nodes)
     starts = _group_starts(nodes)
     start_set = set(starts)
@@ -261,7 +278,7 @@ def format_b2_metadata_surface_context_nodes(
         "entity_header_truncation_count": truncated_count,
         "source_path_equals_title_count": source_path_equals_title_count,
         "source_path_equals_title_rate": float(source_path_equals_title_count / len(nodes)) if nodes else 0.0,
-        "content_graph_title_metadata_used": bool(content_index.diagnostics.get("content_graph_title_metadata_used", False)),
+        "content_graph_title_metadata_used": bool(surface_cache.content_graph_title_metadata_used),
     }
     return FormattedContext(nodes=tuple(formatted), diagnostics=diagnostics)
 
