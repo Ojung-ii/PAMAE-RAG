@@ -192,6 +192,25 @@ def _table(rows: list[dict[str, Any]], keys: list[str]) -> list[str]:
     return lines
 
 
+def _interpretation(summary: dict[str, Any]) -> str:
+    metrics = summary["trace_metrics"]
+    rows = summary["rows"]
+    b2 = rows[B2]
+    answer_oracle = rows["answer_containing_oracle"]
+    rendered_answer_oracle = rows["b2_rendered_answer_oracle"]
+    return (
+        "Initial/projected answer coverage is high, so this is not primarily an initial retrieval miss. "
+        f"Phase 1 medoid coverage is much lower ({metrics.get('answer_phase1_medoid_rate', 0.0):.4f}), "
+        "but selected basins plus support-tree/shell completion recover many carriers into the B2 pool "
+        f"({metrics.get('answer_B2_candidate_pool_rate', 0.0):.4f}). "
+        f"B2 renders {metrics.get('answer_B2_rendered_rate', 0.0):.4f} of answer carriers, while "
+        f"{metrics.get('answer_rendered_but_qa_failed_rate', 0.0):.4f} of queries still have rendered-answer QA failure. "
+        f"The B2-rendered answer oracle improves over B2 ({rendered_answer_oracle['F1']:.4f} vs {b2['F1']:.4f}) "
+        f"but remains below the answer-containing oracle ({answer_oracle['F1']:.4f}), indicating that the immediate "
+        "remaining gap is context serialization/context use rather than a new retrieval method."
+    )
+
+
 def _dataset_summary(root: Path, dataset: str, baselines: list[dict[str, Any]]) -> dict[str, Any]:
     dataset_root = root / dataset
     variants = [CURRENT, B2, *ORACLES]
@@ -327,6 +346,7 @@ def build_report(root: Path, datasets: list[str], baseline_table: Path) -> tuple
             "answer_rendered_but_qa_failed_rate",
             "mean_answer_render_rank",
         ]))
+        lines.extend(["", "### Bottleneck Interpretation", "", _interpretation(summary), ""])
         lines.extend(["", "### Oracle Gap Closure", ""])
         lines.extend(_table(summary["oracle_gap"], ["method", "Gap_ans", "Closure_ans", "Gap_gold", "Gap_copy", "B2_minus_current"]))
         lines.extend(["", "### Aggregate Baseline Comparison", ""])

@@ -1,0 +1,21 @@
+{
+  "adoption_candidate": false,
+  "answer_in_context": 0.938,
+  "avg_context_tokens": 19.034,
+  "context_f1": 0.02274342572850035,
+  "em": 0.018,
+  "generation_ms": 0.022747999999999963,
+  "oracle_available_rate": 0.938,
+  "oracle_context_tokens": 19.034,
+  "oracle_f1": 0.26876368504761594,
+  "oracle_gap_to_B2": 0.19444254835746325,
+  "oracle_renderer": true,
+  "oracle_type": "answer_containing_oracle",
+  "qa_f1": 0.26876368504761594,
+  "qa_prompt_hash": "31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d",
+  "qa_prompt_name": "common_qa",
+  "qa_prompt_text_exact_match": true,
+  "rendered_recall": 0.016,
+  "renderer_mode": "answer_containing_oracle",
+  "retrieval_ms": 0.0
+}

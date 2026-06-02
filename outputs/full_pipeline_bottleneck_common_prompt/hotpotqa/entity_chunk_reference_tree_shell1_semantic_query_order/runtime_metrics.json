@@ -1,0 +1,68 @@
+{
+  "answer_in_context": 0.73,
+  "avg_context_tokens": 480.446,
+  "candidate_pool_size": 82.758,
+  "context_f1": 0.33658571428571593,
+  "em": 0.002,
+  "embedding_missing_rate": 0.0,
+  "generation_ms": 0.3777559999999997,
+  "graph_variant": "entity_chunk_reference",
+  "num_queries": 500,
+  "oracle_leakage_count": 0,
+  "qa_f1": 0.0743211366901527,
+  "qa_prompt_hash": "31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d",
+  "qa_prompt_name": "common_qa",
+  "qa_prompt_text_exact_match": true,
+  "query_embedding_cache_hit_rate": 1.0,
+  "rendered_recall": 0.777,
+  "rendered_shell1_chunk_count": 2.784,
+  "renderer_mode": "tree_shell1_semantic_query_order",
+  "retrieval_ms": 1343.9083059999984,
+  "runtime_mode": "diagnostic",
+  "runtime_profile": {
+    "mean": {
+      "candidate_embedding_lookup_count": 82.758,
+      "candidate_pool_size": 82.758,
+      "duplicate_embedding_lookup_avoided": 0.0,
+      "query_embedding_cache_hit_rate": 1.0,
+      "query_embedding_cache_miss_count": 0.0,
+      "rendered_chunk_count": 7.24,
+      "rendered_shell1_chunk_count": 2.784,
+      "shell1_chunk_count": 78.234,
+      "support_tree_chunk_count": 4.524,
+      "time_anchor_ms": 955.6561447106069,
+      "time_core_retrieval_ms": 1069.6365410448052,
+      "time_diagnostics_logging_ms": 0.0,
+      "time_embedding_lookup_ms": 12.100822587031871,
+      "time_query_embedding_ms": 0.0,
+      "time_refinement_ms": 8.989337119855918,
+      "time_rendering_ms": 30.435783001361415,
+      "time_semantic_ordering_ms": 0.9285508969333023,
+      "time_shell1_construction_ms": 8.890537815052085,
+      "time_support_tree_ms": 8.890537815052085,
+      "time_total_retrieval_ms": 1342.9378410261124,
+      "unique_candidate_embedding_count": 82.758
+    },
+    "num_queries": 500,
+    "top_two_contributors": [
+      {
+        "mean_ms": 1069.6365410448052,
+        "name": "time_core_retrieval_ms"
+      },
+      {
+        "mean_ms": 955.6561447106069,
+        "name": "time_anchor_ms"
+      }
+    ]
+  },
+  "score_mixing_detected": false,
+  "shell1_chunk_count": 78.234,
+  "support_tree_chunk_count": 4.524,
+  "time_diagnostics_logging_ms": 0.0,
+  "time_embedding_lookup_ms": 12.100822587031871,
+  "time_query_embedding_ms": 0.0,
+  "time_semantic_ordering_ms": 0.9285508969333023,
+  "time_shell1_construction_ms": 8.890537815052085,
+  "time_total_retrieval_ms": 1342.9378410261124,
+  "total_ms": 1344.2860619999985
+}
