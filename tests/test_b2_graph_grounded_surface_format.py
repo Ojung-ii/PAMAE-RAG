@@ -107,6 +107,21 @@ def test_grounding_only_variants_filter_entity_surface_that_equals_title() -> No
     assert formatted.diagnostics["grounding_only_title_leak_count"] == 0
 
 
+def test_grounding_only_variants_do_not_reconstruct_title_from_multiple_entities() -> None:
+    nodes = (_node("c1", "Dan Turner appears in Hollywood Detective.", title="Dan Turner, Hollywood Detective"),)
+    cache = build_graph_grounding_cache(nodes, support_tree_node_ids=["c1"], roles_by_node_id={"c1": {"role": "medoid"}})
+
+    formatted = format_b2_graph_grounded_context_nodes(
+        nodes,
+        format_name=B2_GROUNDING_ENTITY_HEADER,
+        grounding_cache=cache,
+    )
+
+    header = formatted.nodes[0].text.splitlines()[0]
+    assert "Dan Turner, Hollywood Detective" not in header
+    assert formatted.diagnostics["grounding_only_title_leak_count"] == 0
+
+
 def test_title_masked_hides_title_but_title_grouped_uses_it() -> None:
     nodes = (_node("c1", "Chunk text with Entity B.", title="Visible Title"),)
     cache = build_graph_grounding_cache(nodes, support_tree_node_ids=["c1"], roles_by_node_id={"c1": {"role": "medoid"}})

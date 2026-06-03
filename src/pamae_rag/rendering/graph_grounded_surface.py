@@ -320,7 +320,11 @@ def _select_grounding_entities(
         if (surface := _surface_for_entity(mentions, entity_id)) is not None
         and not any(value in normalize_content_text(surface) for value in forbidden)
     )
-    limited = surfaces[:MAX_GROUNDING_ENTITIES_PER_CHUNK]
+    limited_values = list(surfaces[:MAX_GROUNDING_ENTITIES_PER_CHUNK])
+    for forbidden_value in forbidden:
+        while limited_values and forbidden_value in normalize_content_text("; ".join(limited_values)):
+            limited_values.pop()
+    limited = tuple(limited_values)
     return limited, len(surfaces), len(surfaces) > MAX_GROUNDING_ENTITIES_PER_CHUNK, source
 
 
