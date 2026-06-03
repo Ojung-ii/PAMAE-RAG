@@ -126,6 +126,19 @@ def _token_count(text: str) -> int:
     return max(1, len(text.split()))
 
 
+def _normalized_tokens(text: str) -> list[str]:
+    return normalize_content_text(text).split()
+
+
+def _contains_normalized_phrase(haystack: str, phrase: str) -> bool:
+    phrase_tokens = _normalized_tokens(phrase)
+    if not phrase_tokens:
+        return False
+    haystack_tokens = _normalized_tokens(haystack)
+    width = len(phrase_tokens)
+    return any(haystack_tokens[pos : pos + width] == phrase_tokens for pos in range(0, len(haystack_tokens) - width + 1))
+
+
 def context_text_hash(texts: Iterable[str]) -> str:
     digest = hashlib.sha256()
     for text in texts:
@@ -318,11 +331,11 @@ def _select_grounding_entities(
         surface
         for entity_id in deduped_ids
         if (surface := _surface_for_entity(mentions, entity_id)) is not None
-        and not any(value in normalize_content_text(surface) for value in forbidden)
+        and not any(_contains_normalized_phrase(surface, value) for value in forbidden)
     )
     limited_values = list(surfaces[:MAX_GROUNDING_ENTITIES_PER_CHUNK])
     for forbidden_value in forbidden:
-        while limited_values and forbidden_value in normalize_content_text("; ".join(limited_values)):
+        while limited_values and _contains_normalized_phrase("; ".join(limited_values), forbidden_value):
             limited_values.pop()
     limited = tuple(limited_values)
     return limited, len(surfaces), len(surfaces) > MAX_GROUNDING_ENTITIES_PER_CHUNK, source
@@ -459,8 +472,13 @@ def format_b2_graph_grounded_context_nodes(
         missing_count += int(not header.entities)
         if format_name in GROUNDING_ONLY_FORMATS:
             title = grounding_cache.titles.get(node.node_id, "")
-            header_lines = "\n".join(formatted_text.splitlines()[:-1])
-            if title and normalize_content_text(title) and normalize_content_text(title) in normalize_content_text(header_lines):
+            header_parts: list[str] = []
+            for line in formatted_text.splitlines():
+                if line.startswith("Text:"):
+                    break
+                header_parts.append(line)
+            header_lines = "\n".join(header_parts)
+            if title and _contains_normalized_phrase(header_lines, title):
                 title_leak_count += 1
         metadata = dict(node.metadata)
         metadata.update(

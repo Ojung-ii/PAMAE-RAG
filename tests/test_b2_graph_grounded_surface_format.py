@@ -122,6 +122,19 @@ def test_grounding_only_variants_do_not_reconstruct_title_from_multiple_entities
     assert formatted.diagnostics["grounding_only_title_leak_count"] == 0
 
 
+def test_grounding_title_leak_detection_is_token_aware_and_header_only() -> None:
+    nodes = (_node("c1", "Marthandan is an Indian director.\nG. Marthandan appears in body text.", title="G. Marthandan"),)
+    cache = build_graph_grounding_cache(nodes, support_tree_node_ids=["c1"], roles_by_node_id={"c1": {"role": "medoid"}})
+
+    formatted = format_b2_graph_grounded_context_nodes(
+        nodes,
+        format_name=B2_GROUNDING_ENTITY_HEADER,
+        grounding_cache=cache,
+    )
+
+    assert formatted.diagnostics["grounding_only_title_leak_count"] == 0
+
+
 def test_title_masked_hides_title_but_title_grouped_uses_it() -> None:
     nodes = (_node("c1", "Chunk text with Entity B.", title="Visible Title"),)
     cache = build_graph_grounding_cache(nodes, support_tree_node_ids=["c1"], roles_by_node_id={"c1": {"role": "medoid"}})
