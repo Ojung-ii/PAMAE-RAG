@@ -266,6 +266,7 @@ def _select_grounding_entities(
     support_tree_node_ids: set[str],
     tree_order: Mapping[str, int],
     nearest_tree_node_id: str | None,
+    forbidden_surfaces: set[str] | None = None,
 ) -> tuple[tuple[str, ...], int, bool, str]:
     mentions = mentions_by_node.get(node.node_id, ())
     local_ids = {mention.entity_id for mention in mentions}
@@ -312,10 +313,12 @@ def _select_grounding_entities(
         selected_ids = [mention.entity_id for mention in mentions]
 
     deduped_ids = list(dict.fromkeys(selected_ids))
+    forbidden = {normalize_content_text(value) for value in (forbidden_surfaces or set()) if normalize_content_text(value)}
     surfaces = tuple(
         surface
         for entity_id in deduped_ids
         if (surface := _surface_for_entity(mentions, entity_id)) is not None
+        and normalize_content_text(surface) not in forbidden
     )
     limited = surfaces[:MAX_GROUNDING_ENTITIES_PER_CHUNK]
     return limited, len(surfaces), len(surfaces) > MAX_GROUNDING_ENTITIES_PER_CHUNK, source
@@ -362,6 +365,7 @@ def build_graph_grounding_cache(
             support_tree_node_ids=support_tree_ids,
             tree_order=tree_order,
             nearest_tree_node_id=nearest,
+            forbidden_surfaces={_title(node)},
         )
         headers[node_id] = GroundingHeader(
             entities=entities,

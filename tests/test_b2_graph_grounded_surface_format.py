@@ -92,6 +92,21 @@ def test_grounding_only_variants_do_not_emit_actual_title_metadata() -> None:
         assert formatted.diagnostics["grounding_only_title_leak_count"] == 0
 
 
+def test_grounding_only_variants_filter_entity_surface_that_equals_title() -> None:
+    nodes = (_node("c1", "Visible Title connects to Entity B.", title="Visible Title"),)
+    cache = build_graph_grounding_cache(nodes, support_tree_node_ids=["c1"], roles_by_node_id={"c1": {"role": "medoid"}})
+
+    formatted = format_b2_graph_grounded_context_nodes(
+        nodes,
+        format_name=B2_GROUNDING_ENTITY_HEADER,
+        grounding_cache=cache,
+    )
+
+    header = formatted.nodes[0].text.splitlines()[0]
+    assert "Visible Title" not in header
+    assert formatted.diagnostics["grounding_only_title_leak_count"] == 0
+
+
 def test_title_masked_hides_title_but_title_grouped_uses_it() -> None:
     nodes = (_node("c1", "Chunk text with Entity B.", title="Visible Title"),)
     cache = build_graph_grounding_cache(nodes, support_tree_node_ids=["c1"], roles_by_node_id={"c1": {"role": "medoid"}})
