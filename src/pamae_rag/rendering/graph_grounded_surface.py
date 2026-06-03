@@ -292,6 +292,12 @@ def _select_grounding_entities(
 
     if role == "shell_neighbor":
         add_shared(nearest_tree_node_id, source_name="shell_to_tree_shared_entity")
+        if not selected_ids:
+            ordered_tree = sorted(support_tree_node_ids, key=lambda other: (int(tree_order.get(other, 10**9)), other))
+            for other_node_id in ordered_tree:
+                add_shared(other_node_id, source_name="shell_to_rendered_tree_shared_entity")
+                if selected_ids:
+                    break
     else:
         ordered_tree = sorted(support_tree_node_ids, key=lambda other: (int(tree_order.get(other, 10**9)), other))
         for other_node_id in ordered_tree:

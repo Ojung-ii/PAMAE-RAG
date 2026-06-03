@@ -17,9 +17,6 @@ from pamae_rag.diagnostics.grounding_entity_attribution import (
     qa_rows_by_variant,
     query_grounding_entity_attribution_row,
 )
-from pamae_rag.graph.content_graph import project_content_graph_to_query_graph
-from pamae_rag.graph.graph_distance import graph_shortest_path_distance
-from pamae_rag.graph.universe import select_universe_by_mass
 from pamae_rag.qa.runner import run_qa
 from pamae_rag.rendering.graph_grounded_surface import (
     B2_FLAT,
@@ -33,7 +30,6 @@ from pamae_rag.rendering.graph_grounded_surface import (
     build_graph_grounding_cache,
     format_b2_graph_grounded_context_nodes,
 )
-from pamae_rag.semantic.semantic_candidate_ordering import build_semantic_graph_pool, node_id
 
 EXPECTED_PROMPT_HASH = "31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d"
 
@@ -86,48 +82,39 @@ def _mean(values: list[float]) -> float:
     return float(sum(values) / len(values)) if values else 0.0
 
 
-def _edge_lengths(cfg: Any) -> dict[str, float]:
-    return {key: float(value) for key, value in cfg.pamae.graph.edge_lengths.__dict__.items()}
-
-
 def _grounding_cache_for_example(
     *,
     example: QueryExample,
-    universe_nodes: tuple[EvidenceNode, ...],
+    selected_nodes: tuple[EvidenceNode, ...],
     b2_row: dict[str, Any],
-    cfg: Any,
 ) -> GraphGroundingCache:
-    graph, _content_index, _projected = project_content_graph_to_query_graph(
-        universe_nodes,
-        edge_lengths=_edge_lengths(cfg),
-        max_edges_per_node=int(cfg.pamae.graph.max_edges_per_node),
-    )
-    graph_sp = graph_shortest_path_distance(graph, float(cfg.pamae.graph.disconnected_distance))
-    by_id = {str(node.node_id): idx for idx, node in enumerate(universe_nodes)}
     diagnostics = b2_row.get("diagnostics", {}) if isinstance(b2_row.get("diagnostics"), dict) else {}
     anchor_ids = [str(value) for value in b2_row.get("anchor_ids", b2_row.get("anchor_node_ids", []))]
-    query_anchor_ids = [str(value) for value in diagnostics.get("diagnostic_query_anchor_node_ids", [])]
-    if not query_anchor_ids:
-        query_anchor_ids = anchor_ids
-    selected_medoids = [by_id[node_id_value] for node_id_value in anchor_ids if node_id_value in by_id]
-    query_anchors = [by_id[node_id_value] for node_id_value in query_anchor_ids if node_id_value in by_id]
-    pool = build_semantic_graph_pool(
-        nodes=universe_nodes,
-        selected_medoids=selected_medoids,
-        query_anchors=query_anchors,
-        distance_matrix=graph_sp,
-        disconnected_distance=float(cfg.pamae.graph.disconnected_distance),
-    )
-    roles_by_node_id = {
-        node_id(universe_nodes, idx): dict(role)
-        for idx, role in pool.roles.items()
-    }
+    rendered_shell_ids = {str(value) for value in diagnostics.get("rendered_shell1_chunk_ids", [])}
+    selected_ids = [str(node.node_id) for node in selected_nodes]
+    support_tree_ids = [node_id_value for node_id_value in selected_ids if node_id_value not in rendered_shell_ids]
+    roles_by_node_id: dict[str, dict[str, Any]] = {}
+    for position, node_id_value in enumerate(selected_ids):
+        if node_id_value in anchor_ids:
+            role = "medoid"
+            role_priority = 0
+        elif node_id_value in rendered_shell_ids:
+            role = "shell1"
+            role_priority = 2
+        else:
+            role = "support_path"
+            role_priority = 1
+        roles_by_node_id[node_id_value] = {
+            "role": role,
+            "role_priority": role_priority,
+            "path_position": position,
+        }
     return build_graph_grounding_cache(
-        universe_nodes,
-        support_tree_node_ids=[node_id(universe_nodes, idx) for idx in sorted(pool.support_tree_chunks)],
+        selected_nodes,
+        support_tree_node_ids=support_tree_ids,
         roles_by_node_id=roles_by_node_id,
         anchor_node_ids=anchor_ids,
-        distance_matrix=graph_sp,
+        distance_matrix=None,
     )
 
 
@@ -137,7 +124,7 @@ def _format_prediction_rows(
     b2_rows: list[dict[str, Any]],
     format_name: str,
     grounding_caches: dict[str, GraphGroundingCache],
-    universe_nodes_by_query: dict[str, tuple[EvidenceNode, ...]],
+    selected_nodes_by_query: dict[str, tuple[EvidenceNode, ...]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     if len(examples) != len(b2_rows):
         raise ValueError(f"Input examples and B2 trace length differ: {len(examples)} != {len(b2_rows)}")
@@ -148,8 +135,7 @@ def _format_prediction_rows(
         if query_id != str(b2_row.get("query_id")):
             raise ValueError(f"Query order mismatch: input={query_id} trace={b2_row.get('query_id')}")
         original_ids = [str(value) for value in b2_row.get("context_node_ids", [])]
-        universe_nodes = universe_nodes_by_query[query_id]
-        selected_nodes = _selected_nodes(universe_nodes, b2_row)
+        selected_nodes = selected_nodes_by_query[query_id]
         formatted = format_b2_graph_grounded_context_nodes(
             selected_nodes,
             format_name=format_name,
@@ -255,26 +241,19 @@ def run_format_variants(
     dataset: str,
     limit: int | None,
 ) -> dict[str, Any]:
-    cfg = load_config(config_path)
+    _cfg = load_config(config_path)
     examples = read_jsonl(input_path, limit=limit)
     b2_rows = _read_jsonl_dicts(b2_trace_path)[: len(examples)]
     output_root.mkdir(parents=True, exist_ok=True)
-    universe_nodes_by_query = {
-        str(example.query_id): tuple(
-            select_universe_by_mass(
-                example.nodes,
-                max_nodes=cfg.universe.max_nodes,
-                min_relevance_mass=cfg.universe.min_relevance_mass,
-            )
-        )
-        for example in examples
+    selected_nodes_by_query = {
+        str(example.query_id): tuple(_selected_nodes(example.nodes, b2_row))
+        for example, b2_row in zip(examples, b2_rows, strict=True)
     }
     grounding_caches = {
         str(example.query_id): _grounding_cache_for_example(
             example=example,
-            universe_nodes=universe_nodes_by_query[str(example.query_id)],
+            selected_nodes=selected_nodes_by_query[str(example.query_id)],
             b2_row=b2_row,
-            cfg=cfg,
         )
         for example, b2_row in zip(examples, b2_rows, strict=True)
     }
@@ -288,7 +267,7 @@ def run_format_variants(
             b2_rows=b2_rows,
             format_name=variant,
             grounding_caches=grounding_caches,
-            universe_nodes_by_query=universe_nodes_by_query,
+            selected_nodes_by_query=selected_nodes_by_query,
         )
         prediction_path = variant_dir / "retrieval_trace.jsonl"
         qa_path = variant_dir / "qa.jsonl"
@@ -319,7 +298,7 @@ def run_format_variants(
         attribution_rows.append(
             query_grounding_entity_attribution_row(
                 example=example,
-                selected_nodes=_selected_nodes(universe_nodes_by_query[query_id], b2_row),
+                selected_nodes=selected_nodes_by_query[query_id],
                 qa_rows_by_variant=rows_by_variant,
                 grounding_cache=grounding_caches[query_id],
             )
