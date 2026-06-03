@@ -318,7 +318,7 @@ def _select_grounding_entities(
         surface
         for entity_id in deduped_ids
         if (surface := _surface_for_entity(mentions, entity_id)) is not None
-        and normalize_content_text(surface) not in forbidden
+        and not any(value in normalize_content_text(surface) for value in forbidden)
     )
     limited = surfaces[:MAX_GROUNDING_ENTITIES_PER_CHUNK]
     return limited, len(surfaces), len(surfaces) > MAX_GROUNDING_ENTITIES_PER_CHUNK, source
