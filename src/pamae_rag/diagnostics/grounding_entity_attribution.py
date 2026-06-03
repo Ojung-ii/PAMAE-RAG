@@ -6,7 +6,7 @@ from typing import Any, Mapping, Sequence
 
 from pamae_rag.data.schema import EvidenceNode, QueryExample
 from pamae_rag.graph.content_graph import normalize_content_text
-from pamae_rag.qa.metrics import f1_score, gold_answers
+from pamae_rag.qa.metrics import gold_answers
 from pamae_rag.rendering.graph_grounded_surface import (
     B2_FLAT,
     B2_GROUNDING_ENTITY_HEADER,
