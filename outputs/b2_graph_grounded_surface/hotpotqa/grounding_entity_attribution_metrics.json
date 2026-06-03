@@ -1,0 +1,93 @@
+{
+  "by_grounding_contains_answer": {
+    "False": {
+      "count": 445,
+      "mean_delta_grounding_source_minus_flat": -0.002014331927133058,
+      "mean_delta_title_minus_flat": 0.005005011829247554,
+      "mean_delta_title_minus_grounding": 0.007019343756380608
+    },
+    "True": {
+      "count": 55,
+      "mean_delta_grounding_source_minus_flat": 0.0010005569471612469,
+      "mean_delta_title_minus_flat": -0.010680561268796565,
+      "mean_delta_title_minus_grounding": -0.011681118215957811
+    }
+  },
+  "by_grounding_contains_query_entity": {
+    "False": {
+      "count": 44,
+      "mean_delta_grounding_source_minus_flat": -0.00100509007925393,
+      "mean_delta_title_minus_flat": 0.0,
+      "mean_delta_title_minus_grounding": 0.00100509007925393
+    },
+    "True": {
+      "count": 456,
+      "mean_delta_grounding_source_minus_flat": -0.0017480769999850205,
+      "mean_delta_title_minus_flat": 0.003596051303138926,
+      "mean_delta_title_minus_grounding": 0.0053441283031239436
+    }
+  },
+  "by_grounding_matches_title": {
+    "False": {
+      "count": 347,
+      "mean_delta_grounding_source_minus_flat": -0.0020919205359715065,
+      "mean_delta_title_minus_flat": 0.0018800419716410984,
+      "mean_delta_title_minus_grounding": 0.003971962507612605
+    },
+    "True": {
+      "count": 153,
+      "mean_delta_grounding_source_minus_flat": -0.000754579408485161,
+      "mean_delta_title_minus_flat": 0.0064537570592933914,
+      "mean_delta_title_minus_grounding": 0.007208336467778553
+    }
+  },
+  "by_title_contains_answer": {
+    "False": {
+      "count": 378,
+      "mean_delta_grounding_source_minus_flat": -0.0013853373938823412,
+      "mean_delta_title_minus_flat": 0.00038325330722991535,
+      "mean_delta_title_minus_grounding": 0.0017685907011122553
+    },
+    "True": {
+      "count": 122,
+      "mean_delta_grounding_source_minus_flat": -0.0026040126278099778,
+      "mean_delta_title_minus_flat": 0.012253521672938049,
+      "mean_delta_title_minus_grounding": 0.014857534300748024
+    }
+  },
+  "by_title_contains_query_entity": {
+    "False": {
+      "count": 18,
+      "mean_delta_grounding_source_minus_flat": -0.0019517367632538797,
+      "mean_delta_title_minus_flat": 0.0,
+      "mean_delta_title_minus_grounding": 0.0019517367632538797
+    },
+    "True": {
+      "count": 482,
+      "mean_delta_grounding_source_minus_flat": -0.0016726469164767062,
+      "mean_delta_title_minus_flat": 0.0034020734320152493,
+      "mean_delta_title_minus_grounding": 0.005074720348491954
+    }
+  },
+  "grounding_contains_answer_rate": 0.11,
+  "grounding_contains_query_entity_rate": 0.912,
+  "grounding_entity_truncation_rate": 0.906,
+  "grounding_generalization_score": -0.0016826941509607285,
+  "grounding_replacement_score": -0.0016826941509607285,
+  "grounding_title_match_rate": 0.306,
+  "mean_delta_grounding_minus_flat": -0.0016826941509606843,
+  "mean_delta_grounding_source_minus_flat": -0.0016826941509606843,
+  "mean_delta_title_minus_flat": 0.0032795987884627004,
+  "mean_delta_title_minus_grounding": 0.004962292939423381,
+  "mean_grounding_answer_overlap": 0.04913926349536252,
+  "mean_grounding_entity_count": 1.5082952380952384,
+  "mean_grounding_question_overlap": 0.27135596711691845,
+  "mean_title_answer_overlap": 0.05058538003127487,
+  "mean_title_question_overlap": 0.2271011450791829,
+  "median_grounding_question_overlap": 0.25,
+  "median_title_question_overlap": 0.21428571428571427,
+  "num_queries": 500,
+  "title_contains_answer_rate": 0.244,
+  "title_contains_query_entity_rate": 0.964,
+  "title_dependency_score": 0.004962292939423435
+}
