@@ -478,6 +478,52 @@ def summarize_context_use_failures(rows: Sequence[Mapping[str, Any]]) -> dict[st
     }
 
 
+def choose_context_use_decision(aggregate_by_dataset: Mapping[str, Mapping[str, Any]]) -> str:
+    """Choose a report-level diagnostic label from already-computed aggregates."""
+    if not aggregate_by_dataset:
+        return "NO_CLEAR_CONCLUSION"
+    if any(float(row.get("prompt_hash_match_rate", 0.0) or 0.0) < 1.0 for row in aggregate_by_dataset.values()):
+        return "STOP"
+    if any(int(row.get("oracle_leakage_count", 0) or 0) for row in aggregate_by_dataset.values()):
+        return "STOP"
+    if any(bool(row.get("score_mixing_detected", False)) for row in aggregate_by_dataset.values()):
+        return "STOP"
+
+    distributions = {
+        dataset: dict(row.get("failure_taxonomy_distribution", {}))
+        for dataset, row in aggregate_by_dataset.items()
+    }
+    primary = {
+        dataset: max(distribution.items(), key=lambda item: int(item[1]))[0] if distribution else "K_NO_CLEAR_FAILURE_MODE"
+        for dataset, distribution in distributions.items()
+    }
+    if any(category == "A_ANSWER_NOT_IN_CONTEXT" for category in primary.values()):
+        return "RETRIEVAL_STILL_PRIMARY"
+    if any(category == "I_EVALUATOR_NORMALIZATION_SUSPECT" for category in primary.values()):
+        return "EVALUATOR_NORMALIZATION_GAP"
+    if all(category == "H_TITLE_NEEDED_FOR_SUBJECT_RECOVERY" for category in primary.values()):
+        return "TITLE_SUBJECT_RECOVERY_REQUIRED"
+    answer_present_fail_rates = [
+        float(row.get("answer_in_context_but_f1_zero_rate", 0.0) or 0.0)
+        for row in aggregate_by_dataset.values()
+    ]
+    if answer_present_fail_rates and min(answer_present_fail_rates) >= 0.10:
+        return "GENERATOR_CONTEXT_USE_GAP"
+    if all(category != "K_NO_CLEAR_FAILURE_MODE" for category in primary.values()):
+        return "CONTEXT_USE_FAILURE_DIAGNOSED"
+    return "NO_CLEAR_CONCLUSION"
+
+
+def top_failure_categories(aggregate: Mapping[str, Any], *, limit: int = 3) -> list[tuple[str, int]]:
+    distribution = aggregate.get("failure_taxonomy_distribution", {})
+    if not isinstance(distribution, Mapping):
+        return []
+    return sorted(
+        ((str(category), int(count)) for category, count in distribution.items()),
+        key=lambda item: (-item[1], item[0]),
+    )[:limit]
+
+
 def compact_failure_examples(
     rows: Sequence[Mapping[str, Any]],
     *,
@@ -543,6 +589,8 @@ __all__ = [
     "classify_context_use_failure",
     "compact_failure_examples",
     "context_use_row",
+    "choose_context_use_decision",
     "export_compact_examples",
     "summarize_context_use_failures",
+    "top_failure_categories",
 ]
