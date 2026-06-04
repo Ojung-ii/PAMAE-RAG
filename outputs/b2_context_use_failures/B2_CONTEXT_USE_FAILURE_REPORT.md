@@ -1,7 +1,7 @@
 # B2 Context-Use Failure Report
 
 - Branch: `diagnose-b2-context-use-failures`
-- Commit: `4ca0362`
+- Commit: `44088dc`
 - Fixed `common_qa` prompt hash: `31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d`
 - Decision label: `RETRIEVAL_STILL_PRIMARY`
 
@@ -21,6 +21,10 @@ This report diagnoses why QA fails when B2 already renders answer-bearing contex
 - B2 ordering remains query-angular lexicographic inside the graph-defined pool.
 - Oracle rows are used only as diagnostics.
 - Existing title-grouped rows are used only as prior metadata, not as a method variant.
+
+## Secondary Dataset Availability
+
+MuSiQue and PopQA are not treated as method failures when matching B2/oracle/common-prompt artifacts or NV-Embed-v2 cache metadata are unavailable. This report's primary diagnosed datasets are the explicitly requested `hotpotqa` and `2wikimultihopqa` roots.
 
 ## hotpotqa
 

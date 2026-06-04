@@ -291,6 +291,10 @@ def build_report(root: Path, datasets: list[str], baseline_table: Path | None) -
         "- Oracle rows are used only as diagnostics.",
         "- Existing title-grouped rows are used only as prior metadata, not as a method variant.",
         "",
+        "## Secondary Dataset Availability",
+        "",
+        "MuSiQue and PopQA are not treated as method failures when matching B2/oracle/common-prompt artifacts or NV-Embed-v2 cache metadata are unavailable. This report's primary diagnosed datasets are the explicitly requested `hotpotqa` and `2wikimultihopqa` roots.",
+        "",
     ]
     for analysis in analyses:
         dataset = analysis["dataset"]
