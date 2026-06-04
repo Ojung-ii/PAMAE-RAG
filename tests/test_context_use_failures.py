@@ -133,6 +133,18 @@ def test_failure_taxonomy_maps_toy_cases() -> None:
         )
         == "G_CONTEXT_TOO_LONG_OR_ANSWER_LATE"
     )
+    assert (
+        classify_context_use_failure(
+            {
+                "answer_in_context": True,
+                "qa_f1": 0.0,
+                "prediction": "London",
+                "prediction_span_in_context": True,
+                "has_multiple_plausible_answers": True,
+            }
+        )
+        == "B_ANSWER_IN_CONTEXT_WRONG_ENTITY_OUTPUT"
+    )
 
 
 def test_decision_helper_stops_on_prompt_or_leakage_and_detects_generator_gap() -> None:

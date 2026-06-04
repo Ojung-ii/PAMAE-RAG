@@ -259,18 +259,18 @@ def classify_context_use_failure(row: Mapping[str, Any]) -> str:
         return "H_TITLE_NEEDED_FOR_SUBJECT_RECOVERY"
     if _b(row.get("answer_late_in_context")):
         return "G_CONTEXT_TOO_LONG_OR_ANSWER_LATE"
-    if _b(row.get("has_multiple_plausible_answers")):
-        return "F_MULTIPLE_PLAUSIBLE_ANSWERS"
     if _b(row.get("evaluator_normalization_suspect")):
         return "I_EVALUATOR_NORMALIZATION_SUSPECT"
+    if prediction_norm and _b(row.get("prediction_span_in_context")):
+        return "B_ANSWER_IN_CONTEXT_WRONG_ENTITY_OUTPUT"
+    if _b(row.get("has_multiple_plausible_answers")):
+        return "F_MULTIPLE_PLAUSIBLE_ANSWERS"
     if _b(row.get("answer_containing_oracle_succeeded")):
         return "J_ORACLE_CONTEXT_SUCCEEDS_BUT_B2_FORMAT_FAILS"
     if _b(row.get("support_or_bridge_rendered")) and not _b(row.get("answer_sentence_contains_query_entity")):
         return "E_BRIDGE_PRESENT_BUT_ANSWER_LINK_WEAK"
     if not _b(row.get("answer_sentence_contains_query_entity")):
         return "D_ANSWER_SENTENCE_ISOLATED_FROM_QUERY_ENTITY"
-    if prediction_norm and _b(row.get("prediction_span_in_context")):
-        return "B_ANSWER_IN_CONTEXT_WRONG_ENTITY_OUTPUT"
     return "K_NO_CLEAR_FAILURE_MODE"
 
 
