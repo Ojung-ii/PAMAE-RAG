@@ -1,0 +1,16 @@
+{
+  "dataset": "2wikimultihopqa",
+  "max_queries": 500,
+  "base_dir": "/home/ojungii/PAMAE-RAG",
+  "examples": "outputs/b2_oracle_gap_common_prompt/2wikimultihopqa/inputs/examples_500.jsonl",
+  "current_qa": "outputs/b2_oracle_gap_common_prompt/2wikimultihopqa/entity_chunk_reference_current_renderer/qa.jsonl",
+  "b2_qa": "outputs/b2_oracle_gap_common_prompt/2wikimultihopqa/entity_chunk_reference_tree_shell1_semantic_query_order/qa.jsonl",
+  "b2_diagnostic_qa": "outputs/b2_oracle_gap_common_prompt/2wikimultihopqa/entity_chunk_reference_tree_shell1_semantic_query_order_diagnostic_trace/qa.jsonl",
+  "b2_diagnostic_trace": "outputs/b2_oracle_gap_common_prompt/2wikimultihopqa/entity_chunk_reference_tree_shell1_semantic_query_order_diagnostic_trace/retrieval_trace.jsonl",
+  "answer_containing_oracle_qa": "outputs/b2_oracle_gap_common_prompt/2wikimultihopqa/entity_chunk_reference_answer_containing_oracle/qa.jsonl",
+  "answer_copy_oracle_qa": "outputs/b2_oracle_gap_common_prompt/2wikimultihopqa/entity_chunk_reference_answer_copy_oracle/qa.jsonl",
+  "b2_candidate_pool_answer_oracle_qa": "outputs/b2_oracle_gap_common_prompt/2wikimultihopqa/entity_chunk_reference_b2_candidate_pool_answer_oracle/qa.jsonl",
+  "b2_rendered_answer_oracle_qa": "outputs/b2_oracle_gap_common_prompt/2wikimultihopqa/entity_chunk_reference_b2_rendered_answer_oracle/qa.jsonl",
+  "title_grouped_qa": "outputs/b2_context_format_gap/2wikimultihopqa/entity_chunk_reference_b2_title_grouped/qa.jsonl",
+  "graph_grounding_attribution": "outputs/b2_graph_grounded_surface/2wikimultihopqa/grounding_entity_attribution.jsonl"
+}

@@ -188,7 +188,18 @@ def shared_failure_axis_analysis(dataset_summaries: list[Mapping[str, Any]], *, 
 
     avg_rates = {label: mean(float(summary.get(key) or 0.0) for summary in dataset_summaries) for label, key in candidate_axes.items()}
     recommendation = "NO_SAFE_UNIFIED_DIRECTION_YET"
-    if shared:
+    answer_not_context = [float(summary.get("answer_not_in_context_rate") or 0.0) for summary in dataset_summaries]
+    candidate_not_pool = [float(summary.get("primary_candidate_coverage_rate") or 0.0) for summary in dataset_summaries]
+    pool_not_rendered = [float(summary.get("answer_in_pool_not_rendered_rate") or 0.0) for summary in dataset_summaries]
+    wrong_entity = [float(summary.get("answer_rendered_but_wrong_entity_rate") or 0.0) for summary in dataset_summaries]
+
+    if all(value >= high_rate for value in answer_not_context) or all(value >= high_rate for value in candidate_not_pool):
+        recommendation = "UNIFIED_CANDIDATE_COVERAGE_DIAGNOSTIC"
+    elif all(value >= high_rate for value in pool_not_rendered):
+        recommendation = "UNIFIED_RENDERING_ORDER_DIAGNOSTIC"
+    elif all(value >= high_rate for value in wrong_entity):
+        recommendation = "UNIFIED_CONTEXT_DISAMBIGUATION_DIAGNOSTIC"
+    elif shared:
         best_axis = max(shared, key=lambda label: avg_rates[label])
         recommendation = {
             "candidate_coverage": "UNIFIED_CANDIDATE_COVERAGE_DIAGNOSTIC",
@@ -198,16 +209,6 @@ def shared_failure_axis_analysis(dataset_summaries: list[Mapping[str, Any]], *, 
             "title_subject_dependency": "UNIFIED_SUBJECT_RECONSTRUCTION_DIAGNOSTIC",
             "generator_or_evaluator": "UNIFIED_GENERATOR_EVALUATOR_DIAGNOSTIC",
         }[best_axis]
-    else:
-        answer_not_context = [float(summary.get("answer_not_in_context_rate") or 0.0) for summary in dataset_summaries]
-        wrong_entity = [float(summary.get("answer_rendered_but_wrong_entity_rate") or 0.0) for summary in dataset_summaries]
-        pool_not_rendered = [float(summary.get("answer_in_pool_not_rendered_rate") or 0.0) for summary in dataset_summaries]
-        if all(value >= high_rate for value in answer_not_context):
-            recommendation = "UNIFIED_CANDIDATE_COVERAGE_DIAGNOSTIC"
-        elif all(value >= high_rate for value in pool_not_rendered):
-            recommendation = "UNIFIED_RENDERING_ORDER_DIAGNOSTIC"
-        elif all(value >= high_rate for value in wrong_entity):
-            recommendation = "UNIFIED_CONTEXT_DISAMBIGUATION_DIAGNOSTIC"
 
     reject_dataset_specific_recommendation(recommendation)
     return {
@@ -229,4 +230,3 @@ def final_decision(cross_dataset: Mapping[str, Any], *, prompt_valid: bool = Tru
     if recommendation and recommendation != "NO_SAFE_UNIFIED_DIRECTION_YET":
         return "UNIFIED_FAILURE_AXIS_DIAGNOSED"
     return "NO_SAFE_UNIFIED_DIRECTION_YET"
-

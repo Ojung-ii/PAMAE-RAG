@@ -1,0 +1,7 @@
+{
+  "dataset": "2wikimultihopqa",
+  "available": true,
+  "max_queries": 500,
+  "title_prior_available": true,
+  "graph_grounding_prior_available": true
+}
