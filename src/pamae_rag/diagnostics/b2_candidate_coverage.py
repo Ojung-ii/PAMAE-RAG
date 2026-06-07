@@ -69,6 +69,39 @@ class LightExample:
     metadata: dict[str, Any]
 
 
+class _SemanticVectorCache:
+    def __init__(self, cache: CompatibleEmbeddingCache) -> None:
+        self.cache = cache
+        self.metadata = cache.metadata
+        self._query_vectors: dict[str, np.ndarray | None] = {}
+        self._chunk_vectors: dict[str, np.ndarray | None] = {}
+
+    def get_query(self, query_id: str) -> np.ndarray | None:
+        key = str(query_id)
+        if key not in self._query_vectors:
+            self._query_vectors[key] = self.cache.get_query(key)
+        value = self._query_vectors[key]
+        return None if value is None else value.copy()
+
+    def get_chunk(self, node_id: str) -> np.ndarray | None:
+        key = str(node_id)
+        if key not in self._chunk_vectors:
+            self._chunk_vectors[key] = self.cache.get_chunk(key)
+        value = self._chunk_vectors[key]
+        return None if value is None else value.copy()
+
+    def get_chunks(self, node_ids: Iterable[str]) -> tuple[dict[str, np.ndarray], list[str]]:
+        found: dict[str, np.ndarray] = {}
+        missing: list[str] = []
+        for node_id in _ids(node_ids):
+            value = self.get_chunk(node_id)
+            if value is None:
+                missing.append(node_id)
+            else:
+                found[node_id] = value
+        return found, missing
+
+
 def _ids(values: Iterable[Any] | None) -> list[str]:
     if not values:
         return []
@@ -369,7 +402,7 @@ def _nearest_from_diagnostics(answer_chunk_id: str, stage: dict[str, Any]) -> st
     return None
 
 
-def _cache_for_dataset(dataset: str, cache_root: Path | None) -> CompatibleEmbeddingCache | None:
+def _cache_for_dataset(dataset: str, cache_root: Path | None) -> _SemanticVectorCache | None:
     if cache_root is None:
         root = Path("outputs") / "semantic_embedding_cache" / "nvidia__NV_Embed_v2" / dataset
     else:
@@ -381,7 +414,7 @@ def _cache_for_dataset(dataset: str, cache_root: Path | None) -> CompatibleEmbed
         meta = cache.metadata
         if meta.model_id != "nvidia/NV-Embed-v2" or int(meta.embedding_dim) != 4096 or not bool(meta.normalized):
             return None
-        return cache
+        return _SemanticVectorCache(cache)
     except Exception:
         return None
 
@@ -401,7 +434,7 @@ def _semantic_diagnostics(
     answer_chunk_id: str,
     active_ids: set[str],
     support_tree_ids: set[str],
-    cache: CompatibleEmbeddingCache | None,
+    cache: _SemanticVectorCache | None,
 ) -> dict[str, Any]:
     base = {
         "d_ang_query_answer_chunk": None,
@@ -429,25 +462,20 @@ def _semantic_diagnostics(
             "semantic_embedding_dim": cache.metadata.embedding_dim,
         }
     query_answer = angular_distance(query_embedding, answer_embedding)
-    query_distances = [
-        angular_distance(query_embedding, vector)
-        for node_id, vector in active_embeddings.items()
-        if node_id != answer_chunk_id
-    ]
-    tree_answer_values = [
-        angular_distance(answer_embedding, vector)
-        for node_id, vector in tree_embeddings.items()
-        if node_id != answer_chunk_id
-    ]
-    tree_answer = min(tree_answer_values) if tree_answer_values else None
+    active_items = [(node_id, vector) for node_id, vector in active_embeddings.items() if node_id != answer_chunk_id]
+    active_matrix = np.stack([vector for _, vector in active_items]) if active_items else np.zeros((0, answer_embedding.shape[0]))
+    query_distances = _angular_distances_from_normalized(active_matrix, query_embedding)
+    tree_items = [(node_id, vector) for node_id, vector in tree_embeddings.items() if node_id != answer_chunk_id]
+    tree_matrix = np.stack([vector for _, vector in tree_items]) if tree_items else np.zeros((0, answer_embedding.shape[0]))
+    tree_answer = None
+    if tree_matrix.size:
+        answer_tree_dots = np.clip(tree_matrix @ answer_embedding, -1.0, 1.0)
+        tree_answer = float(np.min(np.arccos(answer_tree_dots) / np.pi))
     active_tree_distances: list[float] = []
-    if tree_embeddings:
-        for node_id, vector in active_embeddings.items():
-            if node_id == answer_chunk_id:
-                continue
-            distances = [angular_distance(vector, tree_vector) for tree_vector in tree_embeddings.values()]
-            if distances:
-                active_tree_distances.append(float(min(distances)))
+    if active_matrix.size and tree_matrix.size:
+        active_tree_dots = np.clip(active_matrix @ tree_matrix.T, -1.0, 1.0)
+        nearest_dots = np.max(active_tree_dots, axis=1)
+        active_tree_distances = [float(value) for value in np.arccos(nearest_dots) / np.pi]
     query_percentile = _percentile_smaller_is_nearer(query_answer, query_distances)
     tree_percentile = _percentile_smaller_is_nearer(tree_answer, active_tree_distances)
     return {
@@ -464,6 +492,13 @@ def _semantic_diagnostics(
         "semantic_embedding_model_id": cache.metadata.model_id,
         "semantic_embedding_dim": cache.metadata.embedding_dim,
     }
+
+
+def _angular_distances_from_normalized(matrix: np.ndarray, vector: np.ndarray) -> list[float]:
+    if not matrix.size:
+        return []
+    dots = np.clip(matrix @ vector, -1.0, 1.0)
+    return [float(value) for value in np.arccos(dots) / np.pi]
 
 
 def classify_missed_carrier(row: dict[str, Any]) -> str:
@@ -504,7 +539,7 @@ def carrier_rows_for_example(
     diagnostic_row: dict[str, Any],
     answer_oracle_row: dict[str, Any] | None = None,
     copy_oracle_row: dict[str, Any] | None = None,
-    cache: CompatibleEmbeddingCache | None = None,
+    cache: _SemanticVectorCache | None = None,
 ) -> list[dict[str, Any]]:
     stage = _stage_sets(example, b2_row, diagnostic_row)
     by_id = node_lookup(example)
