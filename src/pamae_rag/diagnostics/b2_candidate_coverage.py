@@ -219,14 +219,61 @@ def example_from_json(obj: dict[str, Any]) -> LightExample:
     )
 
 
-def read_jsonl(path: Path, *, limit: int | None = None) -> list[dict[str, Any]]:
+def _strip_embedding_fields(line: str) -> str:
+    text = line
+    cursor = 0
+    key = '"embedding"'
+    while True:
+        key_start = text.find(key, cursor)
+        if key_start < 0:
+            return text
+        colon = text.find(":", key_start + len(key))
+        if colon < 0:
+            return text
+        array_start = text.find("[", colon + 1)
+        if array_start < 0:
+            cursor = key_start + len(key)
+            continue
+        depth = 0
+        pos = array_start
+        while pos < len(text):
+            char = text[pos]
+            if char == "[":
+                depth += 1
+            elif char == "]":
+                depth -= 1
+                if depth == 0:
+                    pos += 1
+                    break
+            pos += 1
+        if depth != 0:
+            return text
+        left = key_start
+        probe = key_start - 1
+        while probe >= 0 and text[probe].isspace():
+            probe -= 1
+        if probe >= 0 and text[probe] == ",":
+            left = probe
+            right = pos
+        else:
+            right = pos
+            probe = right
+            while probe < len(text) and text[probe].isspace():
+                probe += 1
+            if probe < len(text) and text[probe] == ",":
+                right = probe + 1
+        text = text[:left] + text[right:]
+        cursor = max(0, left)
+
+
+def read_jsonl(path: Path, *, limit: int | None = None, strip_embeddings: bool = False) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     if not path.exists():
         return rows
     with path.open("r", encoding="utf-8") as handle:
         for line in handle:
             if line.strip():
-                rows.append(json.loads(line))
+                rows.append(json.loads(_strip_embedding_fields(line) if strip_embeddings else line))
             if limit is not None and len(rows) >= limit:
                 break
     return rows
@@ -237,7 +284,7 @@ def read_jsonl_index(path: Path, *, limit: int | None = None) -> dict[str, dict[
 
 
 def read_examples(path: Path, *, limit: int | None = None) -> list[LightExample]:
-    return [example_from_json(row) for row in read_jsonl(path, limit=limit)]
+    return [example_from_json(row) for row in read_jsonl(path, limit=limit, strip_embeddings=True)]
 
 
 def write_jsonl(path: Path, rows: Iterable[dict[str, Any]]) -> None:
