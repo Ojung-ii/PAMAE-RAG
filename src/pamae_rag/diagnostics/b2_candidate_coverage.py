@@ -541,6 +541,23 @@ def _semantic_diagnostics(
     }
 
 
+def _semantic_not_run(cache: _SemanticVectorCache | None, *, reason: str) -> dict[str, Any]:
+    return {
+        "d_ang_query_answer_chunk": None,
+        "d_ang_answer_chunk_to_Tq": None,
+        "semantic_near_query_percentile": None,
+        "semantic_near_Tq_percentile": None,
+        "answer_d_ang_query_percentile_among_active": None,
+        "answer_d_ang_Tq_percentile_among_active": None,
+        "answer_semantic_near_query_top10pct": False,
+        "answer_semantic_near_Tq_top10pct": False,
+        "semantic_embedding_available": False,
+        "semantic_embedding_model_id": None if cache is None else cache.metadata.model_id,
+        "semantic_embedding_dim": None if cache is None else cache.metadata.embedding_dim,
+        "semantic_proximity_scope": reason,
+    }
+
+
 def _angular_distances_from_normalized(matrix: np.ndarray, vector: np.ndarray) -> list[float]:
     if not matrix.size:
         return []
@@ -621,12 +638,17 @@ def carrier_rows_for_example(
         answer_node = by_id.get(answer_chunk_id)
         answer_source = source_id(answer_node)
         d_graph, nearest, approximated = _graph_distance_to_tq(answer_chunk_id, stage)
-        semantic = _semantic_diagnostics(
-            query_id=example.query_id,
-            answer_chunk_id=answer_chunk_id,
-            active_ids=stage["active"],
-            support_tree_ids=stage["support_tree"],
-            cache=cache,
+        outside_pool = answer_chunk_id not in stage["pool"]
+        semantic = (
+            _semantic_diagnostics(
+                query_id=example.query_id,
+                answer_chunk_id=answer_chunk_id,
+                active_ids=stage["active"],
+                support_tree_ids=stage["support_tree"],
+                cache=cache,
+            )
+            if outside_pool
+            else _semantic_not_run(cache, reason="in_B2_candidate_pool_or_rendered")
         )
         row.update(
             {
