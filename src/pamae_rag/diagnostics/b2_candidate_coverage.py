@@ -655,7 +655,7 @@ def aggregate_candidate_coverage(rows: Sequence[dict[str, Any]]) -> dict[str, An
         category_by_query[category] += 1
 
     semantic_query_available = query_any("semantic_embedding_available")
-    return {
+    aggregate = {
         "num_queries": len(grouped),
         "b2_f1": _mean([max(_safe_float(row.get("current_b2_f1")) for row in query_rows) for query_rows in grouped.values()]),
         "b2_answer_in_context_rate": _rate(query_any("answer_in_B2_context")),
@@ -681,6 +681,51 @@ def aggregate_candidate_coverage(rows: Sequence[dict[str, Any]]) -> dict[str, An
         "missed_carrier_category_distribution": {
             category: int(category_by_query.get(category, 0)) for category in MISSED_CARRIER_CATEGORIES
         },
+    }
+    aggregate.update(graph_shell_and_semantic_profile(rows))
+    return aggregate
+
+
+def graph_shell_and_semantic_profile(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        grouped[str(row["query_id"])].append(row)
+
+    missed = {
+        query_id: [row for row in query_rows if not bool(row.get("answer_rendered_by_B2"))]
+        for query_id, query_rows in grouped.items()
+    }
+    missed = {query_id: query_rows for query_id, query_rows in missed.items() if query_rows}
+    shell2 = [any(bool(row.get("answer_in_shell2")) for row in query_rows) for query_rows in missed.values()]
+    shell3 = [any(bool(row.get("answer_in_shell3")) for row in query_rows) for query_rows in missed.values()]
+    same_source = [
+        any(bool(row.get("same_source_as_Tq_chunk")) or bool(row.get("same_source_as_B2_rendered_chunk")) for row in query_rows)
+        for query_rows in missed.values()
+    ]
+    semantic_near_query = [
+        any(bool(row.get("answer_semantic_near_query_top10pct")) for row in query_rows)
+        for query_rows in missed.values()
+    ]
+    semantic_near_tree = [
+        any(bool(row.get("answer_semantic_near_Tq_top10pct")) for row in query_rows)
+        for query_rows in missed.values()
+    ]
+    semantic_available = [
+        any(bool(row.get("semantic_embedding_available")) for row in query_rows)
+        for query_rows in missed.values()
+    ]
+    return {
+        "missed_answer_query_count": len(missed),
+        "missed_answer_shell2_rate": _rate(shell2),
+        "missed_answer_shell3_or_far_rate": _rate(shell3),
+        "missed_answer_same_source_rate": _rate(same_source),
+        "missed_answer_semantic_near_query_rate": _rate(semantic_near_query),
+        "missed_answer_semantic_near_Tq_rate": _rate(semantic_near_tree),
+        "missed_answer_semantic_available_rate": _rate(semantic_available),
+        "semantic_proximity_is_diagnostic_only": True,
+        "graph_shells_are_diagnostic_only": True,
+        "candidate_pool_changed": False,
+        "rendered_s2": False,
     }
 
 
@@ -879,6 +924,7 @@ __all__ = [
     "classify_missed_carrier",
     "example_from_json",
     "git_value",
+    "graph_shell_and_semantic_profile",
     "load_baseline_reference",
     "read_examples",
     "read_jsonl",
