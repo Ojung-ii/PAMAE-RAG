@@ -42,6 +42,8 @@ FORBIDDEN_RECOMMENDATION_FRAGMENTS = (
     "if dataset ==",
     "for 2wiki only",
     "for hotpot only",
+    "only for 2wiki",
+    "only for hotpot",
     "dataset-specific method",
 )
 
@@ -651,7 +653,9 @@ def aggregate_candidate_coverage(rows: Sequence[dict[str, Any]]) -> dict[str, An
     for query_id, query_rows in grouped.items():
         missed = [row for row in query_rows if not bool(row.get("answer_rendered_by_B2"))]
         selected_rows = missed or query_rows
-        category = Counter(str(row.get("missed_carrier_category")) for row in selected_rows).most_common(1)[0][0]
+        category = Counter(
+            str(row.get("missed_carrier_category") or classify_missed_carrier(row)) for row in selected_rows
+        ).most_common(1)[0][0]
         category_by_query[category] += 1
 
     semantic_query_available = query_any("semantic_embedding_available")
@@ -778,6 +782,10 @@ def baseline_parser_status(path: Path) -> dict[str, Any]:
         "ace_rag_rows_for_all_datasets": set(datasets) == ace,
         "valid": len(rows) == 24 and len(datasets) == 4 and all(len(methods) == 6 for methods in methods_by_dataset.values()),
     }
+
+
+def adoption_comparison_variants() -> tuple[str, ...]:
+    return (CURRENT_RENDERER, B2_RENDERER)
 
 
 def baseline_comparison(dataset: str, b2_summary: dict[str, Any], baseline_rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
@@ -916,6 +924,7 @@ __all__ = [
     "CURRENT_RENDERER",
     "EXPECTED_COMMON_QA_HASH",
     "MISSED_CARRIER_CATEGORIES",
+    "adoption_comparison_variants",
     "aggregate_candidate_coverage",
     "analyze_dataset",
     "baseline_comparison",
