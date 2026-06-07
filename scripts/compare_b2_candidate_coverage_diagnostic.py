@@ -310,12 +310,16 @@ def compare(
     summaries: list[dict[str, Any]] = []
     variant_metrics: list[dict[str, Any]] = []
     for dataset in datasets:
-        summary = analyze_dataset(
-            dataset=dataset,
-            source_root=source_root,
-            out_root=root,
-            max_queries=max_queries,
-        )
+        summary_path = root / dataset / "b2_candidate_coverage_summary.json"
+        if summary_path.exists():
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        else:
+            summary = analyze_dataset(
+                dataset=dataset,
+                source_root=source_root,
+                out_root=root,
+                max_queries=max_queries,
+            )
         summaries.append(summary)
         variant_metrics.append(_variant_metrics(source_root, dataset, CURRENT_RENDERER, max_queries))
         variant_metrics.append(_variant_metrics(source_root, dataset, B2_RENDERER, max_queries))
