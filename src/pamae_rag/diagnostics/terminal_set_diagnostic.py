@@ -331,12 +331,29 @@ def d2_residual_coverage_representative(state: QueryGraphState) -> tuple[int, ..
         distance_matrix=state.distance_matrix,
         disconnected_distance=state.disconnected_distance,
     )
+    active = np.asarray(list(state.active_indices), dtype=np.int64)
+    d0_tree_arr = np.asarray(list(d0_tree), dtype=np.int64)
+    if active.size == 0 or d0_tree_arr.size == 0:
+        return state.selected_medoids
+    base_distances = np.min(state.distance_matrix[np.ix_(active, d0_tree_arr)], axis=1)
+    base_distances = np.where(np.isfinite(base_distances), base_distances, float(state.disconnected_distance))
+    base_distances = np.minimum(base_distances, float(state.disconnected_distance))
     path_cache: dict[tuple[int, int], frozenset[int]] = {}
     best_idx: int | None = None
     best_key: tuple[float, str, int] | None = None
     for idx in candidates:
         tree = _tree_with_added_terminal(state, d0_tree, int(idx), path_cache)
-        key = (_psi_for_tree_fast(state, tree), str(state.nodes[int(idx)].node_id), int(idx))
+        extra = sorted(set(tree) - set(d0_tree))
+        if extra:
+            extra_arr = np.asarray(extra, dtype=np.int64)
+            extra_distances = np.min(state.distance_matrix[np.ix_(active, extra_arr)], axis=1)
+            extra_distances = np.where(np.isfinite(extra_distances), extra_distances, float(state.disconnected_distance))
+            extra_distances = np.minimum(extra_distances, float(state.disconnected_distance))
+            candidate_distances = np.minimum(base_distances, extra_distances)
+        else:
+            candidate_distances = base_distances
+        psi = float(np.dot(state.rho[active], candidate_distances))
+        key = (psi, str(state.nodes[int(idx)].node_id), int(idx))
         if best_key is None or key < best_key:
             best_key = key
             best_idx = int(idx)
