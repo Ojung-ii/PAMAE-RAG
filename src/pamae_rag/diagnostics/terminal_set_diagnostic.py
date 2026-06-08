@@ -8,7 +8,6 @@ import numpy as np
 
 from pamae_rag.data.schema import EvidenceNode, QueryExample
 from pamae_rag.diagnostics.path_realizability import answer_containing_chunk_ids
-from pamae_rag.graph.distances import build_distance_matrix
 from pamae_rag.graph.graph_distance import build_graph_aware_distance_matrix
 from pamae_rag.graph.universe import select_universe_by_mass
 from pamae_rag.objective.relevance_mass import normalize_relevance_scores, relevance_scores
@@ -194,8 +193,11 @@ def build_query_graph_state(example: QueryExample, cfg: Any, trace_row: dict[str
         max_nodes=cfg.universe.max_nodes,
         min_relevance_mass=cfg.universe.min_relevance_mass,
     )
-    embeddings = np.vstack([node.embedding for node in nodes])
-    semantic = build_distance_matrix(embeddings, metric=cfg.distance.metric)
+    # Terminal-set diagnostics use only graph shortest-path distances. For the
+    # content graph source used by B2, graph construction does not depend on the
+    # semantic matrix, so a zero placeholder avoids rebuilding 4096D pairwise
+    # distances without changing the graph_sp matrix being audited.
+    semantic = np.zeros((len(nodes), len(nodes)), dtype=np.float64)
     graph_result = build_graph_aware_distance_matrix(
         nodes,
         example.query,
