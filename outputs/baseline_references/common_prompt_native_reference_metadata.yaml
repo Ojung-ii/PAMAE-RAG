@@ -1,0 +1,9 @@
+baseline_protocol_name: common_prompt_native
+prompt_name: common_qa
+source: user_provided_table
+strict_paired_comparison: false
+comparison_type: aggregate_reference
+notes: >
+  Aggregate Common Prompt Native reference values provided by the user.
+  Exact query IDs/order are not guaranteed unless separately verified.
+  Use this table for aggregate reference comparison, not strict paired claims.
