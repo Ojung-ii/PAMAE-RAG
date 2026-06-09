@@ -8,7 +8,6 @@ import numpy as np
 
 from pamae_rag.data.schema import EvidenceNode, QueryExample
 from pamae_rag.diagnostics.path_realizability import answer_containing_chunk_ids
-from pamae_rag.graph.distances import build_distance_matrix
 from pamae_rag.graph.graph_distance import build_graph_aware_distance_matrix
 from pamae_rag.graph.universe import select_universe_by_mass
 from pamae_rag.objective.relevance_mass import normalize_relevance_scores, relevance_scores
@@ -49,6 +48,10 @@ class QueryGraphState:
     node_to_basin: dict[int, int]
     answer_indices: tuple[int, ...]
     gold_indices: tuple[int, ...]
+    phi_embeddings: np.ndarray | None = None
+    phi_semantic_weight: float = 0.0
+    phi_graph_weight: float = 1.0
+    phi_metric: str = "angular"
 
 
 @dataclass(frozen=True)
@@ -163,13 +166,47 @@ def phi_terminal_coverage(
     active_indices: Sequence[int],
     phi_distance_matrix: np.ndarray,
     rho: np.ndarray,
+    graph_distance_matrix: np.ndarray | None = None,
+    embeddings: np.ndarray | None = None,
+    semantic_weight: float = 0.0,
+    graph_weight: float = 1.0,
+    metric: str = "angular",
 ) -> float:
     terminals = np.asarray(list(_dedupe_indices(terminal_indices)), dtype=np.int64)
     active = np.asarray(list(_dedupe_indices(active_indices)), dtype=np.int64)
     if terminals.size == 0 or active.size == 0:
         return 0.0
     matrix = np.asarray(phi_distance_matrix, dtype=np.float64)
-    distances = np.min(matrix[np.ix_(active, terminals)], axis=1)
+    max_index = int(max(np.max(active), np.max(terminals)))
+    if matrix.ndim == 2 and matrix.shape[0] > max_index and matrix.shape[1] > max_index:
+        distances = np.min(matrix[np.ix_(active, terminals)], axis=1)
+    else:
+        parts: list[np.ndarray] = []
+        if float(semantic_weight) != 0.0:
+            if embeddings is None:
+                raise ValueError("embeddings are required for Phi semantic coverage")
+            emb = np.asarray(embeddings, dtype=np.float64)
+            active_emb = emb[active]
+            terminal_emb = emb[terminals]
+            active_norm = active_emb / np.maximum(np.linalg.norm(active_emb, axis=1, keepdims=True), 1e-12)
+            terminal_norm = terminal_emb / np.maximum(np.linalg.norm(terminal_emb, axis=1, keepdims=True), 1e-12)
+            sim = np.clip(active_norm @ terminal_norm.T, -1.0, 1.0)
+            if metric == "angular":
+                semantic_dist = np.arccos(sim) / np.pi
+            elif metric == "cosine":
+                semantic_dist = 1.0 - sim
+            else:
+                raise ValueError(f"Unsupported Phi metric: {metric}")
+            parts.append(float(semantic_weight) * semantic_dist)
+        if float(graph_weight) != 0.0:
+            if graph_distance_matrix is None:
+                raise ValueError("graph_distance_matrix is required for Phi graph coverage")
+            graph = np.asarray(graph_distance_matrix, dtype=np.float64)[np.ix_(active, terminals)]
+            parts.append(float(graph_weight) * graph)
+        if not parts:
+            distances = np.zeros(active.shape[0], dtype=np.float64)
+        else:
+            distances = np.min(sum(parts), axis=1)
     distances = np.where(np.isfinite(distances), distances, 0.0)
     return float(np.dot(np.asarray(rho, dtype=np.float64)[active], distances))
 
@@ -219,7 +256,7 @@ def build_query_graph_state(example: QueryExample, cfg: Any, trace_row: dict[str
             min_relevance_mass=cfg.universe.min_relevance_mass,
         )
     embeddings = np.vstack([node.embedding for node in nodes])
-    semantic = build_distance_matrix(embeddings, metric=cfg.distance.metric)
+    semantic = np.zeros((len(nodes), len(nodes)), dtype=np.float64)
     graph_result = build_graph_aware_distance_matrix(
         nodes,
         example.query,
@@ -234,7 +271,17 @@ def build_query_graph_state(example: QueryExample, cfg: Any, trace_row: dict[str
     matrix = graph_result.graph_distance_matrix
     if matrix is None:
         matrix = graph_result.distance_matrix
-    phi_matrix = graph_result.distance_matrix
+    distance_mode = str(getattr(cfg.pamae, "distance_mode", "hybrid_sem_graph"))
+    weights = cfg.pamae.distance_weights
+    if distance_mode == "semantic":
+        phi_semantic_weight = 1.0
+        phi_graph_weight = 0.0
+    elif distance_mode == "graph_sp":
+        phi_semantic_weight = 0.0
+        phi_graph_weight = 1.0
+    else:
+        phi_semantic_weight = float(weights.semantic)
+        phi_graph_weight = float(weights.graph)
     active_ids = diagnostics.get("active_universe_node_ids") or diagnostics.get("candidate_node_ids") or []
     projected_ids = diagnostics.get("projected_node_ids") or []
     selected_ids = trace_row.get("anchor_node_ids") or trace_row.get("anchor_ids") or []
@@ -261,7 +308,7 @@ def build_query_graph_state(example: QueryExample, cfg: Any, trace_row: dict[str
     return QueryGraphState(
         nodes=tuple(nodes),
         distance_matrix=np.asarray(matrix, dtype=np.float64),
-        phi_distance_matrix=np.asarray(phi_matrix, dtype=np.float64),
+        phi_distance_matrix=np.zeros((0, 0), dtype=np.float64),
         disconnected_distance=disconnected,
         rho=np.asarray(rho, dtype=np.float64),
         active_indices=active_indices,
@@ -271,6 +318,10 @@ def build_query_graph_state(example: QueryExample, cfg: Any, trace_row: dict[str
         node_to_basin=dict(node_to_basin),
         answer_indices=answer_indices,
         gold_indices=gold_indices,
+        phi_embeddings=np.asarray(embeddings, dtype=np.float64),
+        phi_semantic_weight=phi_semantic_weight,
+        phi_graph_weight=phi_graph_weight,
+        phi_metric=str(cfg.distance.metric),
     )
 
 
@@ -606,6 +657,11 @@ def terminal_trace_rows(
         active_indices=state.active_indices,
         phi_distance_matrix=state.phi_distance_matrix,
         rho=state.rho,
+        graph_distance_matrix=state.distance_matrix,
+        embeddings=state.phi_embeddings,
+        semantic_weight=state.phi_semantic_weight,
+        graph_weight=state.phi_graph_weight,
+        metric=state.phi_metric,
     )
     answer_active = _any_in(state.active_indices, state.answer_indices) or _any_in(state.projected_indices, state.answer_indices)
     rows: list[dict[str, Any]] = []
@@ -617,6 +673,11 @@ def terminal_trace_rows(
             active_indices=state.active_indices,
             phi_distance_matrix=state.phi_distance_matrix,
             rho=state.rho,
+            graph_distance_matrix=state.distance_matrix,
+            embeddings=state.phi_embeddings,
+            semantic_weight=state.phi_semantic_weight,
+            graph_weight=state.phi_graph_weight,
+            metric=state.phi_metric,
         )
         added_terminal = _first_added_terminal(pool, d0)
         basin_rank, basin_percentile = _rho_rank_and_percentile(state, added_terminal, _basin_candidates(state, added_terminal))
