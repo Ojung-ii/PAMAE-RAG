@@ -83,6 +83,8 @@ def classify_d2_terminal_role(row: dict[str, Any]) -> str:
         return "D2_ROLE_BRIDGE_TO_MISSED_CARRIER"
     if bool(row.get("selected_terminal_same_source_as_answer")) and bool(row.get("d2_terminal_moves_answer_into_Tq_or_S1")):
         return "D2_ROLE_SAME_SOURCE_AS_MISSED_CARRIER"
+    if bool(row.get("selected_terminal_semantic_answer_top10pct")) and bool(row.get("d2_terminal_moves_answer_into_Tq_or_S1")):
+        return "D2_ROLE_SEMANTICALLY_NEAR_MISSED_CARRIER"
     rank = row.get("selected_terminal_rho_rank_in_basin")
     if rank is not None and int(rank) == 1:
         return "D2_ROLE_BASIN_HIGH_MASS"
@@ -127,7 +129,7 @@ def objective_alignment_rows(rows: Sequence[dict[str, Any]]) -> list[dict[str, A
                 item["d2_terminal_in_selected_basin"] = item.get("selected_terminal_basin_id") is not None
                 item["d2_terminal_rho_rank_in_basin"] = item.get("selected_terminal_rho_rank_in_basin")
                 item["d2_terminal_rho_percentile_in_active"] = item.get("selected_terminal_rho_percentile_in_active")
-                item["d2_terminal_distance_to_answer_chunk"] = item.get("answer_distance_to_Tq")
+                item["d2_terminal_distance_to_answer_chunk"] = item.get("selected_terminal_distance_to_answer_chunk")
                 item["d2_terminal_distance_to_current_Tq"] = item.get("selected_terminal_distance_to_current_Tq")
             out.append(item)
     return out

@@ -605,6 +605,31 @@ def _on_path_to_answer(state: QueryGraphState, idx: int | None, tree: Iterable[i
     return False
 
 
+def _distance_to_answer(state: QueryGraphState, idx: int | None) -> float | None:
+    if idx is None or not state.answer_indices:
+        return None
+    value = min(
+        distance_to_tree(state.distance_matrix, int(idx), [int(answer)], state.disconnected_distance)
+        for answer in state.answer_indices
+    )
+    return float(value)
+
+
+def _semantic_distance_to_answer(state: QueryGraphState, idx: int | None) -> tuple[float | None, float | None, bool]:
+    if idx is None or not state.answer_indices or state.phi_embeddings is None:
+        return None, None, False
+    embeddings = np.asarray(state.phi_embeddings, dtype=np.float64)
+    vectors = embeddings / np.maximum(np.linalg.norm(embeddings, axis=1, keepdims=True), 1e-12)
+    answer_vectors = vectors[list(state.answer_indices)]
+    sims = np.clip(vectors[list(state.active_indices)] @ answer_vectors.T, -1.0, 1.0)
+    distances = np.min(np.arccos(sims) / np.pi, axis=1)
+    selected_sim = np.clip(vectors[int(idx)] @ answer_vectors.T, -1.0, 1.0)
+    selected_distance = float(np.min(np.arccos(selected_sim) / np.pi))
+    rank = 1 + int(np.sum(distances < selected_distance - 1e-12))
+    percentile = float(rank / max(len(distances), 1))
+    return selected_distance, percentile, bool(percentile <= 0.10)
+
+
 def _basin_candidates(state: QueryGraphState, idx: int | None) -> list[int]:
     if idx is None or int(idx) not in state.node_to_basin:
         return list(state.active_indices)
@@ -687,6 +712,10 @@ def terminal_trace_rows(
             if added_terminal is not None
             else None
         )
+        terminal_answer_distance = _distance_to_answer(state, added_terminal)
+        terminal_semantic_answer_distance, terminal_semantic_answer_percentile, terminal_semantic_answer_top10 = (
+            _semantic_distance_to_answer(state, added_terminal)
+        )
         rows.append(
             {
                 "query_id": str(example.query_id),
@@ -724,6 +753,10 @@ def terminal_trace_rows(
                 "selected_terminal_same_basin_as_answer": _same_basin_as_answer(state, added_terminal),
                 "selected_terminal_same_source_as_answer": _same_source_as_answer(state, added_terminal),
                 "selected_terminal_on_path_to_answer": _on_path_to_answer(state, added_terminal, d0.support_tree),
+                "selected_terminal_distance_to_answer_chunk": terminal_answer_distance,
+                "selected_terminal_semantic_distance_to_answer": terminal_semantic_answer_distance,
+                "selected_terminal_semantic_answer_percentile": terminal_semantic_answer_percentile,
+                "selected_terminal_semantic_answer_top10pct": terminal_semantic_answer_top10,
                 "selected_terminal_rho_rank_in_basin": basin_rank,
                 "selected_terminal_rho_percentile_in_basin": basin_percentile,
                 "selected_terminal_rho_rank_in_active": active_rank,
