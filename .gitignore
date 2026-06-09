@@ -29,6 +29,7 @@ outputs/**/*.npy
 outputs/**/*.npz
 outputs/**/*.pt
 outputs/**/*.bin
+outputs/b2_terminal_set_diagnostic_smoke*/
 
 # Large local model/cache artifacts.
 .cache/
