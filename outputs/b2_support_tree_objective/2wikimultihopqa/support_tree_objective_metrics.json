@@ -1,0 +1,122 @@
+{
+  "dataset": "2wikimultihopqa",
+  "num_queries": 500,
+  "missing_trace_query_ids": [],
+  "aggregates": [
+    {
+      "dataset": "2wikimultihopqa",
+      "terminal_variant": "D0",
+      "num_queries": 500,
+      "answer_active_or_projected_rate": 0.824,
+      "answer_on_Tq_rate": 0.408,
+      "answer_in_S1_rate": 0.326,
+      "answer_in_Tq_union_S1_rate": 0.67,
+      "gold_on_Tq_rate": 0.902,
+      "gold_in_S1_rate": 0.388,
+      "gold_in_Tq_union_S1_rate": 0.978,
+      "mean_phi": 0.7379941078717485,
+      "mean_psi": 1.5591347275334748,
+      "mean_psi_delta_vs_D0": 0.0,
+      "mean_phi_delta_vs_D0": 0.0,
+      "mean_terminal_count_delta": 0.0,
+      "mean_support_tree_chunk_delta": 0.0,
+      "mean_shell1_chunk_delta": 0.0,
+      "mean_candidate_pool_delta": 0.0,
+      "candidate_pool_growth_ratio": 1.0,
+      "answer_pool_gain_per_added_candidate": null,
+      "answer_pool_rate_delta_vs_D0": 0.0,
+      "gold_pool_rate_delta_vs_D0": 0.0
+    },
+    {
+      "dataset": "2wikimultihopqa",
+      "terminal_variant": "D2",
+      "num_queries": 500,
+      "answer_active_or_projected_rate": 0.824,
+      "answer_on_Tq_rate": 0.416,
+      "answer_in_S1_rate": 0.368,
+      "answer_in_Tq_union_S1_rate": 0.712,
+      "gold_on_Tq_rate": 0.902,
+      "gold_in_S1_rate": 0.448,
+      "gold_in_Tq_union_S1_rate": 0.988,
+      "mean_phi": 0.7132832698663164,
+      "mean_psi": 1.4792525722818064,
+      "mean_psi_delta_vs_D0": -0.0798821552516685,
+      "mean_phi_delta_vs_D0": -0.02471083800543207,
+      "mean_terminal_count_delta": 1.0,
+      "mean_support_tree_chunk_delta": 1.0,
+      "mean_shell1_chunk_delta": 27.652,
+      "mean_candidate_pool_delta": 28.652,
+      "candidate_pool_growth_ratio": 1.3805294008479825,
+      "answer_pool_gain_per_added_candidate": 0.0014658662571548208,
+      "d2_role_distribution": {
+        "D2_ROLE_UNCOVERED_ACTIVE_MASS": 369,
+        "D2_ROLE_NO_CLEAR_ROLE": 127,
+        "D2_ROLE_SEMANTICALLY_NEAR_MISSED_CARRIER": 3,
+        "D2_ROLE_SAME_SOURCE_AS_MISSED_CARRIER": 1
+      },
+      "answer_pool_rate_delta_vs_D0": 0.041999999999999926,
+      "gold_pool_rate_delta_vs_D0": 0.010000000000000009
+    },
+    {
+      "dataset": "2wikimultihopqa",
+      "terminal_variant": "D5_ORACLE",
+      "num_queries": 500,
+      "answer_active_or_projected_rate": 0.824,
+      "answer_on_Tq_rate": 0.824,
+      "answer_in_S1_rate": 0.186,
+      "answer_in_Tq_union_S1_rate": 0.824,
+      "gold_on_Tq_rate": 0.956,
+      "gold_in_S1_rate": 0.272,
+      "gold_in_Tq_union_S1_rate": 0.988,
+      "mean_phi": 0.7276252271653374,
+      "mean_psi": 1.5410376072047458,
+      "mean_psi_delta_vs_D0": -0.018097120328728955,
+      "mean_phi_delta_vs_D0": -0.010368880706411128,
+      "mean_terminal_count_delta": 0.622,
+      "mean_support_tree_chunk_delta": 0.462,
+      "mean_shell1_chunk_delta": 7.12,
+      "mean_candidate_pool_delta": 7.582,
+      "candidate_pool_growth_ratio": 1.0977519116118053,
+      "answer_pool_gain_per_added_candidate": 0.020311263518860447,
+      "answer_pool_rate_delta_vs_D0": 0.15399999999999991,
+      "gold_pool_rate_delta_vs_D0": 0.010000000000000009
+    }
+  ],
+  "objective_alignment": [
+    {
+      "dataset": "2wikimultihopqa",
+      "corr_phi_with_answer_pool": 0.029670451532282295,
+      "corr_psi_with_answer_pool": 0.0312229041570738,
+      "corr_psi_delta_with_answer_pool_gain": 0.11723801367021197,
+      "corr_psi_delta_with_candidate_pool_growth": -0.23201735448165614,
+      "psi_better_aligned_than_phi": true,
+      "psi_bins": [
+        {
+          "bin": "low",
+          "num_queries": 167,
+          "mean_psi": 1.3731346571267717,
+          "answer_pool_rate": 0.6766467065868264,
+          "mean_b2_f1": 0.0611028417363219
+        },
+        {
+          "bin": "medium",
+          "num_queries": 166,
+          "mean_psi": 1.6064972282930776,
+          "answer_pool_rate": 0.6566265060240963,
+          "mean_b2_f1": 0.08943420995966583
+        },
+        {
+          "bin": "high",
+          "num_queries": 167,
+          "mean_psi": 1.6980559049695547,
+          "answer_pool_rate": 0.6766467065868264,
+          "mean_b2_f1": 0.09276792495233724
+        }
+      ]
+    }
+  ],
+  "signal_summary": {
+    "decision": "INSUFFICIENT_ORACLE_DATA",
+    "recommended_next_diagnostic": "RETURN_TO_CANDIDATE_COVERAGE"
+  }
+}
