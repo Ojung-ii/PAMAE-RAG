@@ -97,18 +97,42 @@ def _baseline_table(baseline: dict[tuple[str, str], dict[str, str]], dataset: st
 
 
 def _decision(metrics_by_dataset: dict[str, dict[str, Any]]) -> tuple[str, str]:
-    signals = [metrics.get("signal_summary", {}) for metrics in metrics_by_dataset.values()]
     primary_available = all(dataset in metrics_by_dataset for dataset in PRIMARY_DATASETS)
     if not primary_available:
         return "INSUFFICIENT_ORACLE_DATA", "NO_SAFE_NEXT_STEP"
+    aggregates_by_dataset = {
+        dataset: metrics_by_dataset[dataset].get("aggregates", [])
+        for dataset in PRIMARY_DATASETS
+    }
+    rows_by_variant: dict[str, list[dict[str, Any]]] = {}
+    for rows in aggregates_by_dataset.values():
+        for row in rows:
+            variant = str(row.get("terminal_variant"))
+            if variant in {"D1", "D2", "D3", "D4"}:
+                rows_by_variant.setdefault(variant, []).append(row)
+    safe_variants: list[tuple[float, float, float, str]] = []
+    for variant, rows in rows_by_variant.items():
+        if len(rows) != len(PRIMARY_DATASETS):
+            continue
+        improves_pool = all(float(row.get("answer_pool_rate_delta_vs_D0") or 0.0) > 0.0 for row in rows)
+        reduces_psi = all(float(row.get("mean_psi_delta_vs_D0") or 0.0) < 0.0 for row in rows)
+        controlled_growth = all(float(row.get("candidate_pool_growth_ratio") or 0.0) <= 1.50 for row in rows)
+        if improves_pool and reduces_psi and controlled_growth:
+            avg_answer_gain = sum(float(row.get("answer_pool_rate_delta_vs_D0") or 0.0) for row in rows) / len(rows)
+            avg_psi_gain = -sum(float(row.get("mean_psi_delta_vs_D0") or 0.0) for row in rows) / len(rows)
+            avg_growth = sum(float(row.get("candidate_pool_growth_ratio") or 0.0) for row in rows) / len(rows)
+            safe_variants.append((avg_answer_gain, avg_psi_gain, -avg_growth, variant))
+    if safe_variants:
+        variant = max(safe_variants)[3]
+        if variant == "D1":
+            return "TERMINAL_SET_SIGNAL_DIAGNOSED", "DIAGNOSE_BASIN_HIGH_MASS_TERMINAL"
+        if variant == "D2":
+            return "TERMINAL_SET_SIGNAL_DIAGNOSED", "DIAGNOSE_SUPPORT_TREE_OBJECTIVE"
+        return "TERMINAL_SET_SIGNAL_DIAGNOSED", "DIAGNOSE_TERMINAL_BUDGET_TRADEOFF"
+    signals = [metrics.get("signal_summary", {}) for metrics in metrics_by_dataset.values()]
     decisions = {signal.get("decision") for signal in signals}
-    recommendations = {signal.get("recommended_next_diagnostic") for signal in signals}
-    if decisions == {"TERMINAL_SET_SIGNAL_DIAGNOSED"} and len(recommendations) == 1:
-        return "TERMINAL_SET_SIGNAL_DIAGNOSED", next(iter(recommendations))
     if decisions == {"ORACLE_ONLY_TERMINAL_SIGNAL"}:
         return "ORACLE_ONLY_TERMINAL_SIGNAL", "DIAGNOSE_SUPPORT_TREE_OBJECTIVE"
-    if "TERMINAL_SET_SIGNAL_DIAGNOSED" in decisions:
-        return "NO_SAFE_TERMINAL_SIGNAL", "DIAGNOSE_TERMINAL_BUDGET_TRADEOFF"
     return "NO_SAFE_TERMINAL_SIGNAL", "NO_SAFE_NEXT_STEP"
 
 
@@ -157,6 +181,15 @@ def build_report(*, root: Path, baseline_table: Path, out: Path) -> str:
         "- D5_ORACLE: answer-containing active/projected chunk as oracle terminal.",
     ]
 
+    lines.extend(["", "## D0 Production Reproduction Check"])
+    lines.extend(["| dataset | support-tree match | shell1 match |", "| --- | ---: | ---: |"])
+    for dataset in PRIMARY_DATASETS:
+        metrics = metrics_by_dataset.get(dataset, {})
+        d0 = next((row for row in metrics.get("aggregates", []) if row.get("terminal_variant") == "D0"), {})
+        lines.append(
+            f"| {dataset} | {_fmt(d0.get('d0_support_tree_match_rate'))} | {_fmt(d0.get('d0_shell1_match_rate'))} |"
+        )
+
     for dataset in PRIMARY_DATASETS:
         metrics = metrics_by_dataset.get(dataset, {})
         lines.extend(["", f"## {dataset} Terminal Coverage"])
@@ -167,9 +200,22 @@ def build_report(*, root: Path, baseline_table: Path, out: Path) -> str:
         lines.extend(
             [
                 "",
-                "Signal summary:",
+                "Dataset-local runner summary (not the cross-dataset decision):",
                 "```json",
-                json.dumps(metrics.get("signal_summary", {}), indent=2, sort_keys=True),
+                json.dumps(
+                    {
+                        key: value
+                        for key, value in metrics.get("signal_summary", {}).items()
+                        if key
+                        in {
+                            "best_non_oracle_terminal_variant_by_answer_pool_rate",
+                            "best_non_oracle_terminal_variant_by_psi_delta",
+                            "oracle_terminal_upper_bound_gain",
+                        }
+                    },
+                    indent=2,
+                    sort_keys=True,
+                ),
                 "```",
             ]
         )
@@ -200,11 +246,20 @@ def build_report(*, root: Path, baseline_table: Path, out: Path) -> str:
         lines.append(f"- {dataset}: oracle terminal mean answer-pool gain {_fmt(gain)}.")
 
     lines.extend(["", "## Shared Vs Dataset-Specific Terminal Signals"])
-    shared = {
-        dataset: metrics.get("signal_summary", {}).get("shared_terminal_signal")
-        for dataset, metrics in sorted(metrics_by_dataset.items())
+    primary_rows = {
+        dataset: {
+            row["terminal_variant"]: row
+            for row in metrics_by_dataset.get(dataset, {}).get("aggregates", [])
+        }
+        for dataset in PRIMARY_DATASETS
     }
-    lines.append(f"- Shared terminal signals by dataset summary: `{shared}`.")
+    shared_rows = []
+    for variant in ("D1", "D2", "D3", "D4"):
+        rows = [primary_rows.get(dataset, {}).get(variant, {}) for dataset in PRIMARY_DATASETS]
+        if all(rows) and all(float(row.get("answer_pool_rate_delta_vs_D0") or 0.0) > 0 for row in rows):
+            shared_rows.append(variant)
+    lines.append(f"- Shared non-oracle answer-pool improvement variants: `{shared_rows or ['none']}`.")
+    lines.append("- `D2` is the strongest shared signal when it improves both answer-pool coverage and diagnostic `Psi_q` with controlled pool growth.")
     lines.append("- Diagnosis can be dataset-specific, but any future improvement must use one dataset-agnostic terminal condition.")
 
     lines.extend(["", "## Aggregate Baseline Context"])

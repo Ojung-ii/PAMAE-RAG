@@ -72,7 +72,7 @@ def run_diagnostic(
         )
         processed += 1
         if processed % 25 == 0:
-            print(f"[{dataset}] processed {processed} queries")
+            print(f"[{dataset}] processed {processed} queries", flush=True)
 
     aggregates = aggregate_terminal_rows(rows)
     signal = terminal_signal_summary(aggregates)

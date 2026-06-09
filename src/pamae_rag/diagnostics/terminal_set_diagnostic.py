@@ -188,11 +188,17 @@ def compute_pool(
 
 
 def build_query_graph_state(example: QueryExample, cfg: Any, trace_row: dict[str, Any]) -> QueryGraphState:
-    nodes = select_universe_by_mass(
-        example.nodes,
-        max_nodes=cfg.universe.max_nodes,
-        min_relevance_mass=cfg.universe.min_relevance_mass,
-    )
+    diagnostics = dict(trace_row.get("diagnostics") or {})
+    logged_active_ids = diagnostics.get("active_universe_node_ids") or diagnostics.get("candidate_node_ids") or []
+    if logged_active_ids:
+        by_id = {str(node.node_id): node for node in example.nodes}
+        nodes = tuple(by_id[str(node_id)] for node_id in logged_active_ids if str(node_id) in by_id)
+    else:
+        nodes = select_universe_by_mass(
+            example.nodes,
+            max_nodes=cfg.universe.max_nodes,
+            min_relevance_mass=cfg.universe.min_relevance_mass,
+        )
     # Terminal-set diagnostics use only graph shortest-path distances. For the
     # content graph source used by B2, graph construction does not depend on the
     # semantic matrix, so a zero placeholder avoids rebuilding 4096D pairwise
@@ -212,7 +218,6 @@ def build_query_graph_state(example: QueryExample, cfg: Any, trace_row: dict[str
     matrix = graph_result.graph_distance_matrix
     if matrix is None:
         matrix = graph_result.distance_matrix
-    diagnostics = dict(trace_row.get("diagnostics") or {})
     active_ids = diagnostics.get("active_universe_node_ids") or diagnostics.get("candidate_node_ids") or []
     projected_ids = diagnostics.get("projected_node_ids") or []
     selected_ids = trace_row.get("anchor_node_ids") or trace_row.get("anchor_ids") or []
@@ -322,17 +327,19 @@ def _psi_for_tree_fast(state: QueryGraphState, tree: Iterable[int]) -> float:
     return float(np.dot(state.rho[active], distances))
 
 
-def d2_residual_coverage_representative(state: QueryGraphState) -> tuple[int, ...]:
+def d2_residual_coverage_representative(state: QueryGraphState, d0_tree: Iterable[int] | None = None) -> tuple[int, ...]:
     medoid_set = set(state.selected_medoids)
     candidates = [idx for idx in state.active_indices if idx not in medoid_set]
     if not candidates:
         return state.selected_medoids
-    d0_tree = support_tree_for_terminals(
-        query_anchors=state.query_anchors,
-        terminals=state.selected_medoids,
-        distance_matrix=state.distance_matrix,
-        disconnected_distance=state.disconnected_distance,
-    )
+    if d0_tree is None:
+        d0_tree = support_tree_for_terminals(
+            query_anchors=state.query_anchors,
+            terminals=state.selected_medoids,
+            distance_matrix=state.distance_matrix,
+            disconnected_distance=state.disconnected_distance,
+        )
+    d0_tree = frozenset(int(idx) for idx in d0_tree)
     active = np.asarray(list(state.active_indices), dtype=np.int64)
     d0_tree_arr = np.asarray(list(d0_tree), dtype=np.int64)
     if active.size == 0 or d0_tree_arr.size == 0:
@@ -412,22 +419,26 @@ def d5_oracle_answer_terminal(state: QueryGraphState) -> tuple[int, ...]:
     return _dedupe_indices((*state.selected_medoids, int(best)))
 
 
-def terminal_variants(state: QueryGraphState) -> dict[str, tuple[int, ...]]:
+def terminal_variants(state: QueryGraphState, d0_tree: Iterable[int] | None = None) -> dict[str, tuple[int, ...]]:
     d0 = state.selected_medoids
-    d0_pool = compute_pool(
-        terminals=d0,
-        query_anchors=state.query_anchors,
-        active_indices=state.active_indices,
-        distance_matrix=state.distance_matrix,
-        rho=state.rho,
-        disconnected_distance=state.disconnected_distance,
-    )
+    if d0_tree is None:
+        d0_pool = compute_pool(
+            terminals=d0,
+            query_anchors=state.query_anchors,
+            active_indices=state.active_indices,
+            distance_matrix=state.distance_matrix,
+            rho=state.rho,
+            disconnected_distance=state.disconnected_distance,
+        )
+        base_tree = d0_pool.support_tree
+    else:
+        base_tree = frozenset(int(idx) for idx in d0_tree)
     return {
         "D0": d0,
         "D1": d1_basin_high_mass_representatives(state),
-        "D2": d2_residual_coverage_representative(state),
-        "D3": d3_basin_boundary_representatives(state, d0_pool.support_tree),
-        "D4": d4_active_high_mass_uncovered_representative(state, d0_pool.support_tree),
+        "D2": d2_residual_coverage_representative(state, base_tree),
+        "D3": d3_basin_boundary_representatives(state, base_tree),
+        "D4": d4_active_high_mass_uncovered_representative(state, base_tree),
         "D5_ORACLE": d5_oracle_answer_terminal(state),
     }
 
@@ -463,18 +474,35 @@ def terminal_trace_rows(
     diagnostics = dict(trace_row.get("diagnostics") or {})
     logged_support = set(_ids_to_indices(state.nodes, diagnostics.get("support_tree_chunk_ids") or []))
     logged_shell1 = set(_ids_to_indices(state.nodes, diagnostics.get("shell1_chunk_ids") or []))
-    variants = terminal_variants(state)
-    pools: dict[str, TerminalPool] = {
-        name: compute_pool(
-            terminals=terminals,
-            query_anchors=state.query_anchors,
-            active_indices=state.active_indices,
-            distance_matrix=state.distance_matrix,
-            rho=state.rho,
-            disconnected_distance=state.disconnected_distance,
-        )
-        for name, terminals in variants.items()
-    }
+    production_d0_tree = frozenset(logged_support) if logged_support else None
+    variants = terminal_variants(state, production_d0_tree)
+    pools: dict[str, TerminalPool] = {}
+    for name, terminals in variants.items():
+        if name == "D0" and logged_support:
+            tree = frozenset(logged_support)
+            shell1 = frozenset(logged_shell1)
+            pools[name] = TerminalPool(
+                terminals=_dedupe_indices(terminals),
+                support_tree=tree,
+                shell1=shell1,
+                pool=frozenset(set(tree) | set(shell1)),
+                psi=psi_tree_distance(
+                    active_indices=state.active_indices,
+                    support_tree=tree,
+                    distance_matrix=state.distance_matrix,
+                    rho=state.rho,
+                    disconnected_distance=state.disconnected_distance,
+                ),
+            )
+        else:
+            pools[name] = compute_pool(
+                terminals=terminals,
+                query_anchors=state.query_anchors,
+                active_indices=state.active_indices,
+                distance_matrix=state.distance_matrix,
+                rho=state.rho,
+                disconnected_distance=state.disconnected_distance,
+            )
     d0 = pools["D0"]
     answer_active = _any_in(state.active_indices, state.answer_indices) or _any_in(state.projected_indices, state.answer_indices)
     rows: list[dict[str, Any]] = []
