@@ -92,6 +92,10 @@ def classify_d2_terminal_role(row: dict[str, Any]) -> str:
     return "D2_ROLE_NO_CLEAR_ROLE"
 
 
+def d2_role_distribution(rows: Sequence[dict[str, Any]]) -> dict[str, int]:
+    return dict(Counter(str(row.get("d2_terminal_role", "D2_ROLE_NO_CLEAR_ROLE")) for row in rows if row.get("terminal_variant") == "D2"))
+
+
 def objective_alignment_rows(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     by_query: dict[tuple[str, str], dict[str, dict[str, Any]]] = defaultdict(dict)
     for row in rows:
@@ -188,7 +192,7 @@ def aggregate_objective_rows(rows: Sequence[dict[str, Any]]) -> list[dict[str, A
         if variant == "D0":
             d0_by_dataset[dataset] = item
         if variant == "D2":
-            item["d2_role_distribution"] = dict(Counter(str(row.get("d2_terminal_role")) for row in group))
+            item["d2_role_distribution"] = d2_role_distribution(group)
         out.append(item)
     for item in out:
         d0 = d0_by_dataset.get(item["dataset"], {})
@@ -331,6 +335,7 @@ __all__ = [
     "SUPPORT_TREE_OBJECTIVE_RECOMMENDATIONS",
     "aggregate_objective_rows",
     "classify_d2_terminal_role",
+    "d2_role_distribution",
     "objective_alignment_rows",
     "objective_alignment_summary",
     "support_tree_objective_signal",
