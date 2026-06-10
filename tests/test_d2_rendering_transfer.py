@@ -73,7 +73,7 @@ def test_d2_terminal_selection_itself_does_not_use_answer_or_gold() -> None:
 
 def test_d2_render_probe_branch_does_not_construct_oracle_terminal() -> None:
     source = inspect.getsource(d2_rendering_transfer.render_terminal_variant)
-    d2_branch = source.split("elif terminal_variant == D2_VARIANT:", 1)[1].split("elif terminal_variant == D5_VARIANT:", 1)[0]
+    d2_branch = source.split("if terminal_variant == D2_VARIANT:", 1)[1].split("elif terminal_variant == D5_VARIANT:", 1)[0]
     assert "d2_residual_coverage_representative" in d2_branch
     assert "d5_oracle_answer_terminal" not in d2_branch
 

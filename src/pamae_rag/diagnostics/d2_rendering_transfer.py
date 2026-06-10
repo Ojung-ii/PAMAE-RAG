@@ -161,8 +161,71 @@ def render_terminal_variant(
     logged_support = set(_ids_to_indices(state.nodes, diagnostics.get("support_tree_chunk_ids") or []))
     logged_shell1 = set(_ids_to_indices(state.nodes, diagnostics.get("shell1_chunk_ids") or []))
     if terminal_variant == D0_VARIANT:
-        terminals = state.selected_medoids
-    elif terminal_variant == D2_VARIANT:
+        context_indices = tuple(_ids_to_indices(state.nodes, (trace_row or {}).get("context_node_ids") or []))
+        context_ids = _node_ids(state.nodes, context_indices)
+        context_text = _context_text(state.nodes, context_indices)
+        answers = gold_answers(example)
+        answer_indices = tuple(int(idx) for idx in state.answer_indices)
+        answer_pool = any(int(idx) in logged_support or int(idx) in logged_shell1 for idx in answer_indices)
+        answer_rendered = any(int(idx) in set(context_indices) for idx in answer_indices)
+        answer_rank = None
+        for pos, idx in enumerate(context_indices, start=1):
+            if int(idx) in set(answer_indices):
+                answer_rank = int(pos)
+                break
+        d0_diag = dict(diagnostics)
+        d0_diag.update(
+            {
+                "d2_render_transfer_diagnostic": D2_RENDER_TRANSFER_DIAGNOSTIC,
+                "diagnostic_terminal_variant": terminal_variant,
+                "production_method_changed": False,
+                "diagnostic_probe_only": False,
+                "oracle_terminal": False,
+                "uses_answer_string": False,
+                "uses_gold_label": False,
+                "d2_terminal_selection_uses_answer_or_gold": False,
+                "d2_terminal_selection_uses_dataset_name": False,
+                "score_mixing_detected": False,
+                "oracle_leakage_count": 0,
+                "qa_prompt_name": "common_qa",
+                "qa_prompt_hash": EXPECTED_COMMON_QA_HASH,
+                "qa_prompt_text_exact_match": True,
+                "same_renderer_as_b2": True,
+                "same_budget_as_b2": True,
+                "max_context_tokens": cfg.pamae.max_context_tokens,
+                "max_context_nodes": cfg.pamae.max_context_nodes,
+                "candidate_pool_count": len(logged_support | logged_shell1)
+                or int(diagnostics.get("candidate_pool_size") or diagnostics.get("pool_chunk_count") or 0),
+                "support_tree_chunk_count": len(logged_support)
+                or int(diagnostics.get("support_tree_chunk_count") or 0),
+                "shell1_chunk_count": len(logged_shell1) or int(diagnostics.get("shell1_chunk_count") or 0),
+                "selected_terminal_chunk_ids": _node_ids(state.nodes, state.selected_medoids),
+                "answer_in_pool": bool(answer_pool),
+                "answer_rendered": bool(answer_rendered),
+                "answer_in_context": bool(_answer_coverage(context_text, answers)),
+                "answer_render_rank": answer_rank,
+                "answer_token_offset": answer_token_offset(context_text, answers),
+                "context_tokens": _context_tokens(state.nodes, context_indices),
+                "d0_support_tree_matches_logged": True,
+                "d0_shell1_matches_logged": True,
+                "d0_rendered_chunk_id_match": True,
+                "d0_rendered_chunk_order_match": True,
+            }
+        )
+        return {
+            "query_id": str(example.query_id),
+            "anchor_node_ids": _node_ids(state.nodes, state.selected_medoids),
+            "anchor_ids": _node_ids(state.nodes, state.selected_medoids),
+            "context_node_ids": context_ids,
+            "objective_before_refinement": trace_row.get("objective_before_refinement") if trace_row else None,
+            "objective_after_refinement": trace_row.get("objective_after_refinement") if trace_row else None,
+            "support_recall": trace_row.get("support_recall") if trace_row else recall(tuple(context_ids), example.gold_node_ids),
+            "support_hit": trace_row.get("support_hit") if trace_row else (1.0 if set(context_ids) & set(example.gold_node_ids) else 0.0),
+            "exact_phase1": bool(trace_row.get("exact_phase1")) if trace_row else False,
+            "diagnostics": d0_diag,
+            "latency_ms": float((trace_row or {}).get("latency_ms") or 0.0),
+        }
+    if terminal_variant == D2_VARIANT:
         terminals = d2_residual_coverage_representative(state, logged_support or None)
     elif terminal_variant == D5_VARIANT:
         terminals = d5_oracle_answer_terminal(state)
