@@ -1,0 +1,53 @@
+{
+  "num_queries": 500,
+  "oracle": false,
+  "generator_id": "deterministic_extractive_sentence_v1",
+  "prompt_id": "common_qa",
+  "qa_prompt_name": "common_qa",
+  "qa_prompt_hash": "31e4b446be8b00a4989078fb4a957bc61b19bf4b8014674e2baad4612cc4396d",
+  "qa_prompt_text_exact_match": true,
+  "metric_id": "squad_normalized_em_f1_v1",
+  "mean_exact_match": 0.002,
+  "mean_f1": 0.075048741508389,
+  "mean_context_recall": 0.72,
+  "mean_context_precision": 0.19881666666666667,
+  "mean_context_f1": 0.31055873015873015,
+  "mean_answer_coverage": 0.69,
+  "mean_selected_answer_coverage": 0.242,
+  "avg_context_tokens": 484.586,
+  "avg_retrieval_ms": 1302.4896625601205,
+  "avg_generation_ms": 0.256488,
+  "missing_prediction_count": 0,
+  "missing_answer_count": 0,
+  "stage_diagnostics": {
+    "final_qa": {
+      "num_queries": 500,
+      "status_counts": {
+        "ok": 500
+      },
+      "mean": {
+        "answer_coverage": 0.69,
+        "context_f1": 0.31055873015873015,
+        "context_precision": 0.19881666666666667,
+        "context_recall": 0.72,
+        "gold_support_count": 2.0,
+        "gold_support_surviving_count": 1.44,
+        "gold_supporting_evidence_survival": 0.72,
+        "latency_ms": 0.256488,
+        "qa_exact_match": 0.002,
+        "qa_f1": 0.075048741508389,
+        "rendered_f1": 0.31055873015873015,
+        "rendered_precision": 0.19881666666666667,
+        "rendered_recall": 0.72,
+        "selected_answer_coverage": 0.242,
+        "support_fact_count": 2.504,
+        "support_fact_resolved_count": 2.46,
+        "support_fact_resolved_survival": 0.7356333333333334,
+        "support_fact_survival": 0.7217666666666667,
+        "support_fact_surviving_count": 1.806,
+        "survivor_count": 7.19,
+        "token_count": 484.586
+      }
+    }
+  }
+}
