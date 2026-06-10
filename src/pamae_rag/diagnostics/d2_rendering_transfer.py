@@ -95,6 +95,20 @@ def _context_text(nodes: Sequence[EvidenceNode], indices: Iterable[int]) -> str:
     return "\n\n".join(str(nodes[int(idx)].text) for idx in indices)
 
 
+def _base_core_latency_ms(trace_row: dict[str, Any] | None) -> float:
+    if not trace_row:
+        return 0.0
+    diagnostics = dict(trace_row.get("diagnostics") or {})
+    original_render = diagnostics.get("time_semantic_renderer_total_ms")
+    if original_render is None:
+        runtime = diagnostics.get("runtime_profile") if isinstance(diagnostics.get("runtime_profile"), dict) else {}
+        original_render = runtime.get("time_semantic_renderer_total_ms") or runtime.get("time_rendering_ms")
+    try:
+        return max(0.0, float(trace_row.get("latency_ms") or 0.0) - float(original_render or 0.0))
+    except (TypeError, ValueError):
+        return float(trace_row.get("latency_ms") or 0.0)
+
+
 def _answer_coverage(context: str, answers: tuple[str, ...]) -> bool:
     context_norm = normalize_answer(context)
     if not context_norm:
@@ -321,7 +335,7 @@ def render_terminal_variant(
         "support_hit": 1.0 if set(context_ids) & set(example.gold_node_ids) else 0.0,
         "exact_phase1": bool(trace_row.get("exact_phase1")) if trace_row else False,
         "diagnostics": render_diag,
-        "latency_ms": float(render_diag.get("time_semantic_renderer_total_ms") or 0.0),
+        "latency_ms": _base_core_latency_ms(trace_row) + float(render_diag.get("time_semantic_renderer_total_ms") or 0.0),
     }
 
 

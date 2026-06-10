@@ -101,6 +101,12 @@ def test_diagnostic_pool_diff_is_not_a_production_mutation() -> None:
     assert state.selected_medoids == (1,)
 
 
+def test_d2_latency_replaces_only_rendering_component() -> None:
+    helper = d2_rendering_transfer._base_core_latency_ms
+    assert helper({"latency_ms": 100.0, "diagnostics": {"time_semantic_renderer_total_ms": 15.0}}) == pytest.approx(85.0)
+    assert helper({"latency_ms": 100.0, "diagnostics": {"runtime_profile": {"time_rendering_ms": 10.0}}}) == pytest.approx(90.0)
+
+
 def test_answer_token_offset_is_report_only() -> None:
     assert answer_token_offset("Alpha beta. The answer is blue.", ("blue",)) == 4
     assert answer_token_offset("No answer here.", ("blue",)) is None
