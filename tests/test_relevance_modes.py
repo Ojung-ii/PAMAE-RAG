@@ -3,6 +3,7 @@ import numpy as np
 from pamae_rag.config import load_config
 from pamae_rag.data.schema import EvidenceNode
 from pamae_rag.objective.relevance_mass import (
+    chunk_grounded_component_summary,
     normalize_relevance_scores,
     relevance_diagnostics,
     relevance_mass,
@@ -148,3 +149,65 @@ def test_diagnostic_subject_title_mode_not_default():
         load_config("configs/ablations/popqa_relevance_diagnostic_subject_title.yaml").pamae.relevance_mode
         == "diagnostic_subject_title"
     )
+
+
+def test_chunk_grounded_node_uses_parent_chunk_context_without_gold_leakage():
+    nodes = (
+        EvidenceNode(
+            node_id="thin",
+            text="CBS",
+            embedding=np.array([1.0, 0.0]),
+            relevance=0.2,
+            token_count=1,
+            metadata={
+                "parent_chunk_text": "ABC CBS and NBC are major broadcasters based in New York.",
+                "title": "blocked title",
+            },
+        ),
+        EvidenceNode(
+            node_id="distractor",
+            text="ABC",
+            embedding=np.array([0.0, 1.0]),
+            relevance=0.9,
+            token_count=1,
+            metadata={
+                "parent_chunk_text": "ABC Riverina is an Australian radio station.",
+                "title": "blocked title",
+            },
+        ),
+    )
+    metadata = TrapDict({"possible_answers": ["blocked"], "gold_node_ids": ["thin"], "obj": "blocked"})
+
+    scores = relevance_scores(
+        nodes,
+        mode="chunk_grounded_node",
+        query="What other major broadcaster is based in New York along with ABC and NBC?",
+        query_metadata=metadata,
+    )
+
+    assert scores[0] > scores[1]
+
+
+def test_chunk_grounded_component_summary_reports_self_fallback_for_chunk_only_inputs():
+    nodes = (
+        _node("a", "Alpha", "Alpha met Beta in Paris.", 0.2),
+        _node("b", "Beta", "Unrelated lower case evidence.", 0.8),
+    )
+
+    summary = chunk_grounded_component_summary(nodes, "Where did Alpha meet Beta?")
+
+    assert summary["parent_chunk_fallback_self_rate"] == 1.0
+    assert summary["chunk_query_nonzero_rate"] > 0.0
+
+
+def test_chunk_grounded_modes_are_config_validated(tmp_path):
+    config_path = tmp_path / "cfg.yaml"
+    config_path.write_text(
+        """
+pamae:
+  relevance_mode: chunk_grounded_node
+""",
+        encoding="utf-8",
+    )
+
+    assert load_config(config_path).pamae.relevance_mode == "chunk_grounded_node"

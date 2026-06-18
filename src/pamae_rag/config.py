@@ -197,6 +197,9 @@ def validate_config(cfg: AppConfig) -> None:
         "entity_title_aware",
         "hybrid_title_semantic",
         "diagnostic_subject_title",
+        "chunk_text_query",
+        "chunk_entity_salience",
+        "chunk_grounded_node",
     }
     if cfg.pamae.retrieval_variant not in retrieval_variants:
         raise ValueError(f"pamae.retrieval_variant must be one of {sorted(retrieval_variants)}")

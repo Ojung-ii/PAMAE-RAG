@@ -54,12 +54,21 @@ def test_content_graph_configs_load():
     assert len(paths) >= 2
     retrieval_variants = set()
     renderers = set()
+    diagnostic_relevance_modes = {
+        "chunk_text_query",
+        "chunk_entity_salience",
+        "chunk_grounded_node",
+    }
     for path in paths:
         cfg = load_config(path)
         retrieval_variants.add(cfg.pamae.retrieval_variant)
         renderers.add(cfg.pamae.renderer)
         assert cfg.pamae.graph.source == "content"
-        assert cfg.pamae.relevance_mode == "current"
+        if path.name.endswith("_rho.yaml"):
+            assert cfg.pamae.relevance_mode in diagnostic_relevance_modes
+            assert cfg.pamae.renderer_mode == "tree_shell1_semantic_query_order"
+        else:
+            assert cfg.pamae.relevance_mode == "current"
         assert cfg.pamae.max_context_tokens == 512
         assert cfg.pamae.max_context_nodes == 8
     assert "sample_full_validation_refine_cell_renderer" in retrieval_variants

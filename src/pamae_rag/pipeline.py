@@ -844,6 +844,7 @@ def _run_for_k(example: QueryExample, cfg: AppConfig, k: int, seed: int, runtime
         "semantic_component_available": rho_diagnostics["semantic_component_available"],
         "query_title_spans": rho_diagnostics["query_title_spans"],
         "top_relevance_node_ids": rho_diagnostics["top_relevance_node_ids"],
+        "chunk_grounded_components": rho_diagnostics.get("chunk_grounded_components"),
         "k": k,
         "k_max": cfg.pamae.k_max,
         "selected_k": k,

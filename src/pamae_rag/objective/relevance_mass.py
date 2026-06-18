@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -15,10 +16,16 @@ from pamae_rag.objective.query_grounding import (
 
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
+_CAPITALIZED_RE = re.compile(r"\b[A-Z][A-Za-z0-9]+(?:\s+(?:of|the|and|de|van|von|[A-Z][A-Za-z0-9]+))*\b")
+_QUOTED_RE = re.compile(r"['\"]([^'\"]{2,})['\"]")
 
 
 def _tokens(text: str) -> set[str]:
     return set(_TOKEN_RE.findall(text.lower()))
+
+
+def _token_list(text: str) -> list[str]:
+    return _TOKEN_RE.findall(str(text).lower())
 
 
 def _normalise_text(text: str) -> str:
@@ -37,6 +44,14 @@ def _lexical_overlap(query: str, text: str) -> float:
     if not t_tokens:
         return 0.0
     return len(q_tokens & t_tokens) / len(q_tokens)
+
+
+def _lexical_jaccard(query: str, text: str) -> float:
+    q_tokens = _tokens(query)
+    t_tokens = _tokens(text)
+    if not q_tokens or not t_tokens:
+        return 0.0
+    return len(q_tokens & t_tokens) / len(q_tokens | t_tokens)
 
 
 def _normalised_title_match(query: str, title: str) -> float:
@@ -62,6 +77,136 @@ def _metadata_value(metadata: dict[str, Any] | None, key: str) -> Any:
     if isinstance(nested, dict):
         return nested.get(key)
     return None
+
+
+def _parent_chunk_text(node: EvidenceNode) -> str:
+    """Return the source chunk text available without gold/query-specific fields."""
+
+    metadata = node.metadata if isinstance(node.metadata, dict) else {}
+    for key in (
+        "parent_chunk_text",
+        "source_chunk_text",
+        "chunk_text",
+        "paragraph_text",
+        "source_text",
+    ):
+        value = metadata.get(key)
+        if isinstance(value, str) and value.strip():
+            return value
+    nested = metadata.get("metadata")
+    if isinstance(nested, dict):
+        for key in ("parent_chunk_text", "source_chunk_text", "chunk_text", "paragraph_text", "source_text"):
+            value = nested.get(key)
+            if isinstance(value, str) and value.strip():
+                return value
+    return str(node.text or "")
+
+
+def _normalise_component(values: np.ndarray) -> np.ndarray:
+    arr = np.maximum(np.asarray(values, dtype=np.float64), 0.0)
+    if arr.size == 0:
+        return arr
+    max_value = float(np.max(arr))
+    if max_value <= 0.0:
+        return np.zeros_like(arr)
+    return arr / max_value
+
+
+def _entity_surfaces(text: str) -> list[tuple[str, int]]:
+    surfaces: list[tuple[str, int]] = []
+    for pattern in (_QUOTED_RE, _CAPITALIZED_RE):
+        for match in pattern.finditer(str(text)):
+            surface = match.group(1) if pattern is _QUOTED_RE else match.group(0)
+            norm = _normalise_text(surface)
+            if not norm or norm in {"a", "an", "and", "he", "it", "she", "the", "they", "this", "who"}:
+                continue
+            start = match.start(1) if pattern is _QUOTED_RE else match.start(0)
+            surfaces.append((norm, int(start)))
+    seen: set[str] = set()
+    out: list[tuple[str, int]] = []
+    for surface, start in sorted(surfaces, key=lambda item: (item[1], item[0])):
+        if surface in seen:
+            continue
+        seen.add(surface)
+        out.append((surface, start))
+    return out
+
+
+def _local_entity_salience(query: str, chunk_text: str) -> float:
+    """Query-conditioned salience of chunk-local entity surfaces.
+
+    This is not answer/gold aware. It asks whether salient entity surfaces
+    already present in the source chunk overlap the question surface. Early
+    repeated mentions receive a deterministic prior because they are usually
+    subject/anchor material inside a chunk.
+    """
+
+    q_tokens = _tokens(query)
+    if not q_tokens:
+        return 0.0
+    text = str(chunk_text or "")
+    if not text:
+        return 0.0
+    text_len = max(len(text), 1)
+    counts: dict[str, int] = {}
+    starts: dict[str, int] = {}
+    for surface, start in _entity_surfaces(text):
+        counts[surface] = counts.get(surface, 0) + 1
+        starts[surface] = min(starts.get(surface, start), start)
+    if not counts:
+        return 0.0
+    values: list[float] = []
+    for surface, count in counts.items():
+        surface_tokens = set(surface.split())
+        overlap = len(q_tokens & surface_tokens) / max(len(q_tokens), 1)
+        if overlap <= 0.0:
+            continue
+        frequency = math.log1p(float(count))
+        early = 1.0 - min(float(starts[surface]) / float(text_len), 1.0)
+        values.append(overlap * (0.5 + 0.5 * early) * frequency)
+    return float(max(values, default=0.0))
+
+
+def _chunk_text_query_scores(nodes: tuple[EvidenceNode, ...] | list[EvidenceNode], query: str) -> np.ndarray:
+    return np.asarray(
+        [
+            0.75 * _lexical_overlap(query, _parent_chunk_text(node))
+            + 0.25 * _lexical_jaccard(query, _parent_chunk_text(node))
+            for node in nodes
+        ],
+        dtype=np.float64,
+    )
+
+
+def _chunk_entity_salience_scores(nodes: tuple[EvidenceNode, ...] | list[EvidenceNode], query: str) -> np.ndarray:
+    return np.asarray([_local_entity_salience(query, _parent_chunk_text(node)) for node in nodes], dtype=np.float64)
+
+
+def _chunk_grounded_node_scores(
+    nodes: tuple[EvidenceNode, ...] | list[EvidenceNode],
+    query: str,
+) -> np.ndarray:
+    """Chunk-grounded node relevance for PAMAE mass alignment diagnostics.
+
+    The score combines three gold-free signals:
+    1. current upstream node relevance,
+    2. source/parent chunk query relevance,
+    3. chunk-local entity salience.
+
+    A geometric form avoids allowing one large component to dominate when the
+    other evidence that the node is a useful carrier is absent.
+    """
+
+    eps = 1e-6
+    node = _normalise_component(np.asarray([max(0.0, n.relevance) for n in nodes], dtype=np.float64))
+    chunk = _normalise_component(_chunk_text_query_scores(nodes, query))
+    local = _normalise_component(_chunk_entity_salience_scores(nodes, query))
+    if not np.any(local > 0.0):
+        local = np.ones_like(chunk)
+    return np.power(eps + node, 1.0 / 3.0) * np.power(eps + chunk, 1.0 / 3.0) * np.power(
+        eps + local,
+        1.0 / 3.0,
+    )
 
 
 def _title_aware_scores(nodes: tuple[EvidenceNode, ...] | list[EvidenceNode], query: str) -> np.ndarray:
@@ -216,6 +361,12 @@ def relevance_scores(
         return scores
     if mode == "diagnostic_subject_title":
         return _diagnostic_subject_title_scores(nodes, query, query_metadata)
+    if mode == "chunk_text_query":
+        return _chunk_text_query_scores(nodes, query)
+    if mode == "chunk_entity_salience":
+        return _chunk_entity_salience_scores(nodes, query)
+    if mode == "chunk_grounded_node":
+        return _chunk_grounded_node_scores(nodes, query)
     raise ValueError(f"Unknown relevance mode: {mode}")
 
 
@@ -264,4 +415,33 @@ def relevance_diagnostics(
         "semantic_component_available": semantic_available,
         "query_title_spans": extract_query_title_spans(query),
         "top_relevance_node_ids": [nodes[int(i)].node_id for i in ranked],
+        "chunk_grounded_components": chunk_grounded_component_summary(nodes, query)
+        if mode in {"chunk_text_query", "chunk_entity_salience", "chunk_grounded_node"}
+        else None,
+    }
+
+
+def chunk_grounded_component_summary(
+    nodes: tuple[EvidenceNode, ...] | list[EvidenceNode],
+    query: str,
+) -> dict[str, Any]:
+    node = _normalise_component(np.asarray([max(0.0, n.relevance) for n in nodes], dtype=np.float64))
+    chunk = _normalise_component(_chunk_text_query_scores(nodes, query))
+    local = _normalise_component(_chunk_entity_salience_scores(nodes, query))
+
+    def mean(values: np.ndarray) -> float:
+        return float(np.mean(values)) if values.size else 0.0
+
+    def nonzero(values: np.ndarray) -> float:
+        return float(np.mean(values > 0.0)) if values.size else 0.0
+
+    return {
+        "node_query_component_mean": mean(node),
+        "chunk_query_component_mean": mean(chunk),
+        "local_entity_salience_component_mean": mean(local),
+        "chunk_query_nonzero_rate": nonzero(chunk),
+        "local_entity_salience_nonzero_rate": nonzero(local),
+        "parent_chunk_fallback_self_rate": float(
+            sum(1 for node_obj in nodes if _parent_chunk_text(node_obj) == str(node_obj.text or "")) / max(len(nodes), 1)
+        ),
     }
