@@ -7,6 +7,7 @@ SOURCE_ROOT="outputs/b2_oracle_gap_common_prompt"
 OUT_ROOT="outputs/chunk_grounded_rho_alignment"
 GPU_ID="${CUDA_VISIBLE_DEVICES:-1}"
 PYTHON_BIN="${PYTHON_BIN:-/home/ojungii/miniconda3/envs/pamae-rag/bin/python}"
+CACHE_ROOT=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -30,6 +31,10 @@ while [[ $# -gt 0 ]]; do
       GPU_ID="$2"
       shift 2
       ;;
+    --cache-root)
+      CACHE_ROOT="$2"
+      shift 2
+      ;;
     *)
       echo "Unknown argument: $1" >&2
       exit 2
@@ -47,6 +52,15 @@ if [[ ! -f "${INPUT}" ]]; then
   echo "Missing input examples: ${INPUT}" >&2
   exit 1
 fi
+
+if [[ -z "${CACHE_ROOT}" ]]; then
+  CACHE_ROOT="outputs/semantic_embedding_cache/nvidia__NV_Embed_v2/${DATASET}"
+fi
+if [[ ! -f "${CACHE_ROOT}/metadata.json" ]]; then
+  echo "Missing NV-Embed-v2 cache metadata: ${CACHE_ROOT}/metadata.json" >&2
+  exit 1
+fi
+export PAMAE_SEMANTIC_CACHE_DIR="${CACHE_ROOT}"
 
 declare -A CONFIGS
 CONFIGS[current]="configs/content_graph/${DATASET}_content_graph_b2_semantic_carrier.yaml"
